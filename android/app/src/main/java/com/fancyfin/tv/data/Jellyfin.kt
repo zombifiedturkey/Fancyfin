@@ -1022,22 +1022,6 @@ class JellyfinClient(private val prefs: Prefs) {
         }
     }
 
-    /** Spellings of a channel name, strictest first: "AU: 9Gem HD" also becomes "9gem". */
-    private fun nameVariants(raw: String): List<String> {
-        fun alnum(x: String) = x.lowercase().filter { it.isLetterOrDigit() }
-        fun loose(x: String): String {
-            var k = x
-            if (k.length > 4 && k.substring(0, 2) in setOf("au", "us", "uk", "nz", "ca", "ie")) k = k.substring(2)
-            for (suffix in listOf("fhd", "uhd", "hd", "sd")) {
-                if (k.length > suffix.length + 2 && k.endsWith(suffix)) { k = k.removeSuffix(suffix); break }
-            }
-            return k
-        }
-        val a = alnum(raw)
-        val b = alnum(raw.replace(Regex("\\([^)]*\\)"), ""))
-        return listOf(a, b, loose(a), loose(b))
-    }
-
     private fun xmltvTime(s: String?): Long {
         if (s.isNullOrBlank() || s.length < 14) return 0L
         return try {
@@ -1827,3 +1811,19 @@ class JellyfinClient(private val prefs: Prefs) {
     fun directStreamUrl(id: String, sourceId: String? = null): String =
         "$server/Videos/$id/stream?static=true&api_key=$token" + if (sourceId != null) "&MediaSourceId=$sourceId" else ""
 }
+
+    /** Spellings of a channel name, strictest first: "AU: 9Gem HD" also becomes "9gem". */
+    private fun nameVariants(raw: String): List<String> {
+        fun alnum(x: String) = x.lowercase().filter { it.isLetterOrDigit() }
+        fun loose(x: String): String {
+            var k = x
+            if (k.length > 4 && k.substring(0, 2) in setOf("au", "us", "uk", "nz", "ca", "ie")) k = k.substring(2)
+            for (suffix in listOf("fhd", "uhd", "hd", "sd")) {
+                if (k.length > suffix.length + 2 && k.endsWith(suffix)) { k = k.removeSuffix(suffix); break }
+            }
+            return k
+        }
+        val a = alnum(raw)
+        val b = alnum(raw.replace(Regex("\\([^)]*\\)"), ""))
+        return listOf(a, b, loose(a), loose(b))
+    }
