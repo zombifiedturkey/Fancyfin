@@ -965,38 +965,85 @@ class JellyfinClient(private val prefs: Prefs) {
         } catch (e: Exception) { null }
     }
 
-    private fun md5Hex(s: String): String =
-        java.security.MessageDigest.getInstance("MD5").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
+    /** What one M3U playlist lists: stream addresses and channel names. Null if it can't be fetched from here. */
+    private fun readPlaylist(url: String): Pair<Set<String>, Set<String>>? {
+        if (!url.startsWith("http")) return null
+        return try {
+            val c = URL(url).openConnection() as HttpURLConnection
+            try {
+                c.connectTimeout = 8_000
+                c.readTimeout = 40_000
+                if (c.responseCode !in 200..299) return null
+                val streams = HashSet<String>()
+                val names = HashSet<String>()
+                c.inputStream.bufferedReader().useLines { lines ->
+                    for (raw in lines) {
+                        val line = raw.trim()
+                        if (line.startsWith("#EXTINF")) {
+                            val title = line.substringAfterLast(',', "").trim()
+                            if (title.isNotEmpty()) names.add(normName(title))
+                            Regex("tvg-name=\"([^\"]*)\"").find(line)?.groupValues?.get(1)?.takeIf { it.isNotBlank() }?.let { names.add(normName(it)) }
+                        } else if (line.isNotEmpty() && !line.startsWith("#")) {
+                            streams.add(line)
+                        }
+                    }
+                }
+                streams to names
+            } finally {
+                c.disconnect()
+            }
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    private fun normName(s: String): String = s.lowercase().filter { it.isLetterOrDigit() }
 
     /** Each M3U (or tuner) you added in Jellyfin, and every channel with what is on now. */
-    suspend fun liveGuide(): LiveGuide {
-        val tuners = ArrayList<Tuner>()
+    suspend fun liveGuide(): LiveGuide = withContext(Dispatchers.IO) {
+        class Host(val tuner: Tuner, val url: String)
+        val hosts = ArrayList<Host>()
+        var configNote = ""
         try {
-            val hosts = JSONObject(get("/System/Configuration/livetv")).optJSONArray("TunerHosts")
-            if (hosts != null) {
-                for (i in 0 until hosts.length()) {
-                    val h = hosts.getJSONObject(i)
+            val array = JSONObject(get("/System/Configuration/livetv")).optJSONArray("TunerHosts")
+            if (array != null) {
+                for (i in 0 until array.length()) {
+                    val h = array.getJSONObject(i)
                     val url = h.optString("Url")
                     val fromUrl = url.substringBefore('?').trimEnd('/').substringAfterLast('/').substringBeforeLast('.').replace('_', ' ').replace('-', ' ').trim()
-                    tuners.add(Tuner(h.optString("Id"), h.optString("FriendlyName").ifEmpty { fromUrl }.ifEmpty { "Source ${i + 1}" }))
+                    hosts.add(Host(Tuner(h.optString("Id"), h.optString("FriendlyName").ifEmpty { fromUrl }.ifEmpty { "Source ${i + 1}" }), url))
                 }
             }
         } catch (e: Exception) {
-            // Only an administrator can read the tuner list; the channels still show.
+            configNote = "couldn't read the tuner list (${e.message})"
         }
-        val json = JSONObject(get("/LiveTv/Channels?UserId=$userId&AddCurrentProgram=true&EnableImages=true&ImageTypeLimit=1&EnableUserData=false"))
+        val tuners = hosts.map { it.tuner }
+
+        // Read every playlist side by side.
+        val lists = hosts.map { h -> async { readPlaylist(h.url) } }.map { it.await() }
+
+        val json = JSONObject(get("/LiveTv/Channels?UserId=$userId&AddCurrentProgram=true&EnableImages=true&ImageTypeLimit=1&EnableUserData=false&Fields=Path"))
         val array = json.optJSONArray("Items") ?: JSONArray()
         val out = ArrayList<LiveChannel>()
-        val hashes = tuners.associate { it.id to md5Hex(it.id) }
-        var sample: String? = null
         var matched = 0
+        var samplePath = ""
         for (i in 0 until array.length()) {
             val c = array.getJSONObject(i)
             val id = c.optString("Id")
             if (id.isEmpty()) continue
-            if (sample == null) sample = c.keys().asSequence().joinToString(",") + " | ExternalId=" + c.optString("ExternalId") + " | TunerHostId=" + c.optString("TunerHostId")
-            val hay = listOf("TunerHostId", "ExternalId", "ChannelId", "Path").joinToString("|") { c.optString(it) }
-            var tuner = tuners.firstOrNull { it.id.isNotEmpty() && (hay.contains(it.id, true) || hay.contains(hashes[it.id] ?: "-", true)) }?.id
+            val path = c.optString("Path")
+            if (samplePath.isEmpty() && path.isNotEmpty()) samplePath = "yes"
+            val name = c.optString("Name")
+            var tuner: String? = null
+            if (path.isNotEmpty()) {
+                val at = lists.indexOfFirst { it != null && path in it.first }
+                if (at >= 0) tuner = hosts[at].tuner.id
+            }
+            if (tuner == null) {
+                val key = normName(name)
+                val at = lists.indexOfFirst { it != null && key in it.second }
+                if (at >= 0) tuner = hosts[at].tuner.id
+            }
             if (tuner == null && tuners.size == 1) tuner = tuners[0].id
             if (tuner != null) matched++
             val tag = c.optJSONObject("ImageTags")?.optString("Primary")?.takeIf { it.isNotEmpty() }
@@ -1004,7 +1051,7 @@ class JellyfinClient(private val prefs: Prefs) {
             out.add(
                 LiveChannel(
                     id = id,
-                    name = c.optString("Name"),
+                    name = name,
                     number = c.optString("Number").ifEmpty { c.optString("ChannelNumber") }.takeIf { it.isNotEmpty() },
                     logo = if (tag != null) image(id, "Primary", tag, 240) else null,
                     tunerId = tuner,
@@ -1014,8 +1061,13 @@ class JellyfinClient(private val prefs: Prefs) {
                 ),
             )
         }
-        val note = if (tuners.size > 1 && matched == 0 && out.isNotEmpty()) "Couldn't tell which source each channel came from. Channel fields: $sample" else null
-        return LiveGuide(tuners, out, note)
+        val note = if (out.isNotEmpty() && matched < out.size) {
+            "Sorted $matched of ${out.size} channels into sources. Sources found: ${tuners.size}, playlists read: ${lists.count { it != null }}, channel addresses available: ${if (samplePath.isEmpty()) "no" else "yes"}" +
+                (if (configNote.isNotEmpty()) ", $configNote" else "")
+        } else {
+            null
+        }
+        LiveGuide(tuners, out, note)
     }
 
     /** A playable address for a channel. `transcode` asks Jellyfin to convert it when the TV can't play the original. */
