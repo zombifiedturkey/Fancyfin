@@ -36,9 +36,20 @@ class LiveChannel(
     val nowTitle: String?,
     val nowStartMs: Long?,
     val nowEndMs: Long?,
-)
+    /** What is on now and later, from the guide file. */
+    val programmes: List<Programme> = emptyList(),
+) {
+    fun onNow(at: Long = System.currentTimeMillis()): Programme? =
+        programmes.firstOrNull { at >= it.startMs && at < it.endMs }
+            ?: if (nowTitle != null && (nowEndMs == null || nowEndMs > at)) Programme(nowTitle, nowStartMs ?: at, nowEndMs ?: at, null) else null
 
-class LiveGuide(val tuners: List<Tuner>, val channels: List<LiveChannel>, val note: String?)
+    fun upNext(at: Long = System.currentTimeMillis()): Programme? = programmes.firstOrNull { it.startMs >= at }
+}
+
+class Programme(val title: String, val startMs: Long, val endMs: Long, val description: String?)
+
+/** `guideCount` is how many channels have guide data, or -1 when no guide file is set up. */
+class LiveGuide(val tuners: List<Tuner>, val channels: List<LiveChannel>, val note: String?, val guideCount: Int = -1)
 
 class LiveStream(val url: String, val liveStreamId: String?)
 
@@ -999,13 +1010,153 @@ class JellyfinClient(private val prefs: Prefs) {
 
     private fun normName(s: String): String = s.lowercase().filter { it.isLetterOrDigit() }
 
+    /** A guide file read into memory: programmes per channel, found again by a channel's name. */
+    private class Epg(val index: Map<String, String>, val programmes: Map<String, List<Programme>>) {
+        fun find(name: String): List<Programme>? {
+            val wanted = nameVariants(name)
+            for (tier in wanted.indices) {
+                val id = index[wanted[tier]] ?: continue
+                programmes[id]?.takeIf { it.isNotEmpty() }?.let { return it }
+            }
+            return null
+        }
+    }
+
+    /** Spellings of a channel name, strictest first: "AU: 9Gem HD" also becomes "9gem". */
+    private fun nameVariants(raw: String): List<String> {
+        fun alnum(x: String) = x.lowercase().filter { it.isLetterOrDigit() }
+        fun loose(x: String): String {
+            var k = x
+            if (k.length > 4 && k.substring(0, 2) in setOf("au", "us", "uk", "nz", "ca", "ie")) k = k.substring(2)
+            for (suffix in listOf("fhd", "uhd", "hd", "sd")) {
+                if (k.length > suffix.length + 2 && k.endsWith(suffix)) { k = k.removeSuffix(suffix); break }
+            }
+            return k
+        }
+        val a = alnum(raw)
+        val b = alnum(raw.replace(Regex("\\([^)]*\\)"), ""))
+        return listOf(a, b, loose(a), loose(b))
+    }
+
+    private fun xmltvTime(s: String?): Long {
+        if (s.isNullOrBlank() || s.length < 14) return 0L
+        return try {
+            val fmt = java.text.SimpleDateFormat("yyyyMMddHHmmss", java.util.Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }
+            val base = fmt.parse(s.take(14))?.time ?: return 0L
+            val off = s.drop(14).trim()
+            var shift = 0L
+            if (off.length >= 5 && (off[0] == '+' || off[0] == '-')) {
+                shift = (off.substring(1, 3).toLong() * 60 + off.substring(3, 5).toLong()) * 60_000L
+                if (off[0] == '-') shift = -shift
+            }
+            base - shift
+        } catch (e: Exception) { 0L }
+    }
+
+    /** Downloads an XMLTV guide file (the next two days only). Null if it can't be read from here. */
+    private fun readXmltv(url: String): Epg? {
+        return try {
+            val c = URL(url).openConnection() as HttpURLConnection
+            try {
+                c.connectTimeout = 8_000
+                c.readTimeout = 60_000
+                if (c.responseCode !in 200..299) return null
+                val raw = java.io.BufferedInputStream(c.inputStream)
+                raw.mark(2)
+                val b0 = raw.read()
+                val b1 = raw.read()
+                raw.reset()
+                val stream: java.io.InputStream = if (b0 == 0x1f && b1 == 0x8b) java.util.zip.GZIPInputStream(raw) else raw
+                val parser = android.util.Xml.newPullParser()
+                parser.setInput(stream, null)
+                val now = System.currentTimeMillis()
+                val horizon = now + 48 * 3_600_000L
+                val names = LinkedHashMap<String, MutableList<String>>()
+                val progs = HashMap<String, MutableList<Programme>>()
+                var channelId: String? = null
+                var target = ""
+                var inProgramme = false
+                var pChannel: String? = null
+                var pStart = 0L
+                var pEnd = 0L
+                var pTitle: String? = null
+                var pDesc: String? = null
+                var event = parser.eventType
+                while (event != org.xmlpull.v1.XmlPullParser.END_DOCUMENT) {
+                    when (event) {
+                        org.xmlpull.v1.XmlPullParser.START_TAG -> when (parser.name) {
+                            "channel" -> {
+                                channelId = parser.getAttributeValue(null, "id")
+                                if (channelId != null) names.getOrPut(channelId) { ArrayList<String>().also { l -> l.add(channelId!!) } }
+                            }
+                            "display-name" -> target = "name"
+                            "programme" -> {
+                                inProgramme = true
+                                pChannel = parser.getAttributeValue(null, "channel")
+                                pStart = xmltvTime(parser.getAttributeValue(null, "start"))
+                                pEnd = xmltvTime(parser.getAttributeValue(null, "stop"))
+                                pTitle = null
+                                pDesc = null
+                            }
+                            "title" -> if (inProgramme) target = "title"
+                            "desc" -> if (inProgramme) target = "desc"
+                        }
+                        org.xmlpull.v1.XmlPullParser.TEXT -> {
+                            val text = parser.text.trim()
+                            if (text.isNotEmpty()) {
+                                when (target) {
+                                    "name" -> channelId?.let { names[it]?.add(text) }
+                                    "title" -> if (pTitle == null) pTitle = text
+                                    "desc" -> if (pDesc == null) pDesc = text
+                                }
+                            }
+                        }
+                        org.xmlpull.v1.XmlPullParser.END_TAG -> {
+                            if (parser.name == "programme") {
+                                val ch = pChannel
+                                val t = pTitle
+                                if (ch != null && t != null && pEnd > now && pStart < horizon) {
+                                    progs.getOrPut(ch) { ArrayList() }.add(Programme(t, pStart, pEnd, pDesc))
+                                }
+                                inProgramme = false
+                            }
+                            if (parser.name == "channel") channelId = null
+                            target = ""
+                        }
+                    }
+                    event = parser.next()
+                }
+                val index = HashMap<String, String>()
+                for (tier in 0 until 4) {
+                    for ((id, list) in names) {
+                        for (n in list) nameVariants(n).getOrNull(tier)?.takeIf { it.isNotEmpty() }?.let { index.putIfAbsent(it, id) }
+                    }
+                }
+                Epg(index, progs.mapValues { e -> e.value.sortedBy { it.startMs } })
+            } finally {
+                c.disconnect()
+            }
+        } catch (e: Exception) {
+            null
+        }
+    }
+
     /** Each M3U (or tuner) you added in Jellyfin, and every channel with what is on now. */
     suspend fun liveGuide(): LiveGuide = withContext(Dispatchers.IO) {
         class Host(val tuner: Tuner, val url: String)
         val hosts = ArrayList<Host>()
         var configNote = ""
+        val guideUrls = ArrayList<String>()
         try {
-            val array = JSONObject(get("/System/Configuration/livetv")).optJSONArray("TunerHosts")
+            val config = JSONObject(get("/System/Configuration/livetv"))
+            config.optJSONArray("ListingProviders")?.let { providers ->
+                for (i in 0 until providers.length()) {
+                    val pr = providers.getJSONObject(i)
+                    val path = pr.optString("Path")
+                    if (pr.optString("Type").equals("xmltv", true) && path.startsWith("http")) guideUrls.add(path)
+                }
+            }
+            val array = config.optJSONArray("TunerHosts")
             if (array != null) {
                 for (i in 0 until array.length()) {
                     val h = array.getJSONObject(i)
@@ -1021,11 +1172,13 @@ class JellyfinClient(private val prefs: Prefs) {
 
         // Read every playlist side by side.
         val lists = hosts.map { h -> async { readPlaylist(h.url) } }.map { it.await() }
+        val epg = guideUrls.map { u -> async { readXmltv(u) } }.mapNotNull { it.await() }
 
         val json = JSONObject(get("/LiveTv/Channels?UserId=$userId&AddCurrentProgram=true&EnableImages=true&ImageTypeLimit=1&EnableUserData=false&Fields=Path"))
         val array = json.optJSONArray("Items") ?: JSONArray()
         val out = ArrayList<LiveChannel>()
         var matched = 0
+        var guided = 0
         var samplePath = ""
         for (i in 0 until array.length()) {
             val c = array.getJSONObject(i)
@@ -1048,6 +1201,8 @@ class JellyfinClient(private val prefs: Prefs) {
             if (tuner != null) matched++
             val tag = c.optJSONObject("ImageTags")?.optString("Primary")?.takeIf { it.isNotEmpty() }
             val program = c.optJSONObject("CurrentProgram")
+            val fromGuide = epg.firstNotNullOfOrNull { it.find(name) } ?: emptyList()
+            if (fromGuide.isNotEmpty()) guided++
             out.add(
                 LiveChannel(
                     id = id,
@@ -1058,6 +1213,7 @@ class JellyfinClient(private val prefs: Prefs) {
                     nowTitle = program?.optString("Name")?.takeIf { it.isNotEmpty() },
                     nowStartMs = isoMs(program?.optString("StartDate")),
                     nowEndMs = isoMs(program?.optString("EndDate")),
+                    programmes = fromGuide,
                 ),
             )
         }
@@ -1067,7 +1223,7 @@ class JellyfinClient(private val prefs: Prefs) {
         } else {
             null
         }
-        LiveGuide(tuners, out, note)
+        LiveGuide(tuners, out, note, if (epg.isEmpty()) -1 else guided)
     }
 
     /** A playable address for a channel. `transcode` asks Jellyfin to convert it when the TV can't play the original. */

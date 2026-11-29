@@ -115,9 +115,13 @@ fun LiveScreen(
                         Text(c?.name ?: "Live TV", color = Palette.Text, fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         val facts = listOfNotNull(c?.number?.let { "Channel $it" }, sourceName).joinToString("   ")
                         if (facts.isNotEmpty()) Text(facts, color = Palette.Text, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
-                        if (c?.nowTitle != null) {
-                            val span = if (c.nowStartMs != null && c.nowEndMs != null) "   ${clockText(c.nowStartMs)} – ${clockText(c.nowEndMs)}" else ""
-                            Text("On now: ${c.nowTitle}$span", color = Palette.Text, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+                        val now = c?.onNow()
+                        val next = c?.upNext()
+                        if (now != null) {
+                            val span = if (now.endMs > now.startMs) "   ${clockText(now.startMs)} – ${clockText(now.endMs)}" else ""
+                            Text("On now: ${now.title}$span", color = Palette.Text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+                            now.description?.let { Text(it, color = Palette.Text, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp).width(520.dp)) }
+                            if (next != null) Text("Next: ${next.title}   ${clockText(next.startMs)}", color = Palette.TextMuted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
                         } else if (c != null) {
                             Text("No guide information yet", color = Palette.TextMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
                         }
@@ -126,7 +130,12 @@ fun LiveScreen(
                         Column(Modifier.padding(top = VIEW_HEADROOM, bottom = 4.dp)) {
                             Row(Modifier.padding(start = 20.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text("Live TV", color = Palette.Text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                                if (guide != null) Text("${shown.size} channels", color = Palette.TextMuted, fontSize = 10.sp)
+                                if (guide != null) {
+                                    Text(
+                                        "${shown.size} channels" + if (guide.guideCount >= 0) " · guide for ${shown.count { it.programmes.isNotEmpty() }}" else "",
+                                        color = Palette.TextMuted, fontSize = 10.sp,
+                                    )
+                                }
                             }
                             if (guide != null && (guide.tuners.size > 1 || guide.channels.any { it.tunerId == null })) {
                                 Row(Modifier.padding(start = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {

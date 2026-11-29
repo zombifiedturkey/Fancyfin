@@ -187,12 +187,19 @@ fun LivePlayerScreen(channels: List<LiveChannel>, start: Int, client: JellyfinCl
                     listOfNotNull(channel?.number, channel?.name).joinToString("  "),
                     color = Palette.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
-                val now = channel?.nowTitle
+                val now = channel?.onNow()
+                val next = channel?.upNext()
                 Text(
-                    now?.let { "On now: $it" } ?: "No guide information",
+                    now?.let { "On now: ${it.title}" } ?: "No guide information",
                     color = if (now != null) Palette.Text else Palette.TextMuted, fontSize = 13.sp, maxLines = 1,
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp),
                 )
+                if (next != null) {
+                    Text(
+                        "Next: ${next.title}   " + java.text.SimpleDateFormat("h:mm a", java.util.Locale.getDefault()).format(java.util.Date(next.startMs)).lowercase(),
+                        color = Palette.TextMuted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
                 Text("▲ ▼ Change channel      Back  Exit", color = Palette.TextMuted, fontSize = 10.sp, modifier = Modifier.padding(top = 6.dp))
             }
         }
