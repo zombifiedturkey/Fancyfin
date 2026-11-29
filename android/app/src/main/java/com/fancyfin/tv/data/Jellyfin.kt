@@ -23,6 +23,25 @@ class Segment(val type: String, val startMs: Long, val endMs: Long)
 
 class Chapter(val name: String, val startMs: Long)
 
+/** One M3U (or tuner) set up in Jellyfin's Live TV. */
+class Tuner(val id: String, val name: String)
+
+/** A live channel, with what is on right now when Jellyfin has a guide for it. */
+class LiveChannel(
+    val id: String,
+    val name: String,
+    val number: String?,
+    val logo: String?,
+    val tunerId: String?,
+    val nowTitle: String?,
+    val nowStartMs: Long?,
+    val nowEndMs: Long?,
+)
+
+class LiveGuide(val tuners: List<Tuner>, val channels: List<LiveChannel>, val note: String?)
+
+class LiveStream(val url: String, val liveStreamId: String?)
+
 /** A subtitle file that sits beside the video (not inside it). */
 class ExternalSub(val url: String, val mime: String, val language: String?, val title: String)
 
@@ -934,6 +953,106 @@ class JellyfinClient(private val prefs: Prefs) {
             }
         }
         MediaInfo(chapters, segments, subtitles, trickplay)
+    }
+
+    // ---- Live TV ------------------------------------------------------------------------------
+
+    private fun isoMs(s: String?): Long? {
+        if (s.isNullOrBlank() || s.length < 19) return null
+        return try {
+            java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.US)
+                .apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }.parse(s.take(19))?.time
+        } catch (e: Exception) { null }
+    }
+
+    private fun md5Hex(s: String): String =
+        java.security.MessageDigest.getInstance("MD5").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
+
+    /** Each M3U (or tuner) you added in Jellyfin, and every channel with what is on now. */
+    suspend fun liveGuide(): LiveGuide {
+        val tuners = ArrayList<Tuner>()
+        try {
+            val hosts = JSONObject(get("/System/Configuration/livetv")).optJSONArray("TunerHosts")
+            if (hosts != null) {
+                for (i in 0 until hosts.length()) {
+                    val h = hosts.getJSONObject(i)
+                    val url = h.optString("Url")
+                    val fromUrl = url.substringBefore('?').trimEnd('/').substringAfterLast('/').substringBeforeLast('.').replace('_', ' ').replace('-', ' ').trim()
+                    tuners.add(Tuner(h.optString("Id"), h.optString("FriendlyName").ifEmpty { fromUrl }.ifEmpty { "Source ${i + 1}" }))
+                }
+            }
+        } catch (e: Exception) {
+            // Only an administrator can read the tuner list; the channels still show.
+        }
+        val json = JSONObject(get("/LiveTv/Channels?UserId=$userId&AddCurrentProgram=true&EnableImages=true&ImageTypeLimit=1&EnableUserData=false"))
+        val array = json.optJSONArray("Items") ?: JSONArray()
+        val out = ArrayList<LiveChannel>()
+        val hashes = tuners.associate { it.id to md5Hex(it.id) }
+        var sample: String? = null
+        var matched = 0
+        for (i in 0 until array.length()) {
+            val c = array.getJSONObject(i)
+            val id = c.optString("Id")
+            if (id.isEmpty()) continue
+            if (sample == null) sample = c.keys().asSequence().joinToString(",") + " | ExternalId=" + c.optString("ExternalId") + " | TunerHostId=" + c.optString("TunerHostId")
+            val hay = listOf("TunerHostId", "ExternalId", "ChannelId", "Path").joinToString("|") { c.optString(it) }
+            var tuner = tuners.firstOrNull { it.id.isNotEmpty() && (hay.contains(it.id, true) || hay.contains(hashes[it.id] ?: "-", true)) }?.id
+            if (tuner == null && tuners.size == 1) tuner = tuners[0].id
+            if (tuner != null) matched++
+            val tag = c.optJSONObject("ImageTags")?.optString("Primary")?.takeIf { it.isNotEmpty() }
+            val program = c.optJSONObject("CurrentProgram")
+            out.add(
+                LiveChannel(
+                    id = id,
+                    name = c.optString("Name"),
+                    number = c.optString("Number").ifEmpty { c.optString("ChannelNumber") }.takeIf { it.isNotEmpty() },
+                    logo = if (tag != null) image(id, "Primary", tag, 240) else null,
+                    tunerId = tuner,
+                    nowTitle = program?.optString("Name")?.takeIf { it.isNotEmpty() },
+                    nowStartMs = isoMs(program?.optString("StartDate")),
+                    nowEndMs = isoMs(program?.optString("EndDate")),
+                ),
+            )
+        }
+        val note = if (tuners.size > 1 && matched == 0 && out.isNotEmpty()) "Couldn't tell which source each channel came from. Channel fields: $sample" else null
+        return LiveGuide(tuners, out, note)
+    }
+
+    /** A playable address for a channel. `transcode` asks Jellyfin to convert it when the TV can't play the original. */
+    suspend fun liveStream(channelId: String, transcode: Boolean = false): LiveStream = withContext(Dispatchers.IO) {
+        val profile = JSONObject()
+            .put("Name", "Fancyfin TV")
+            .put("MaxStreamingBitrate", 120_000_000)
+            .put("DirectPlayProfiles", if (transcode) JSONArray() else JSONArray().put(JSONObject().put("Type", "Video")))
+            .put(
+                "TranscodingProfiles",
+                JSONArray().put(
+                    JSONObject().put("Type", "Video").put("Container", "ts").put("Protocol", "hls").put("Context", "Streaming")
+                        .put("VideoCodec", "h264,hevc").put("AudioCodec", "aac,ac3,eac3").put("BreakOnNonKeyFrames", true),
+                ),
+            )
+        val body = JSONObject()
+            .put("UserId", userId)
+            .put("AutoOpenLiveStream", true)
+            .put("MaxStreamingBitrate", 120_000_000)
+            .put("DeviceProfile", profile)
+        val res = JSONObject(request(server, "/Items/$channelId/PlaybackInfo?UserId=$userId", "POST", body))
+        val src = res.optJSONArray("MediaSources")?.optJSONObject(0) ?: throw ApiException("Jellyfin has no stream for that channel.")
+        val liveId = src.optString("LiveStreamId").takeIf { it.isNotEmpty() }
+        val path = src.optString("Path")
+        val trUrl = src.optString("TranscodingUrl")
+        val url = when {
+            !transcode && src.optBoolean("SupportsDirectPlay") && src.optString("Protocol") == "Http" && path.startsWith("http") -> path
+            trUrl.isNotEmpty() -> server + trUrl + if (trUrl.contains("api_key=")) "" else (if (trUrl.contains("?")) "&" else "?") + "api_key=$token"
+            else -> "$server/Videos/$channelId/stream?static=true&MediaSourceId=${src.optString("Id")}" +
+                (if (liveId != null) "&LiveStreamId=$liveId" else "") + "&api_key=$token"
+        }
+        LiveStream(url, liveId)
+    }
+
+    suspend fun closeLiveStream(id: String?) {
+        if (id == null) return
+        try { send("/LiveStreams/Close?liveStreamId=$id") } catch (e: Exception) { /* already gone */ }
     }
 
     fun trickplayUrl(id: String, sourceId: String?, width: Int, sheet: Int): String =

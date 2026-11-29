@@ -31,6 +31,7 @@ private sealed class Route {
     data class Genre(val genre: String, val types: String) : Route()
     data class Play(val item: Item, val sourceId: String?, val maxHeight: Int? = null) : Route()
     data class Collection(val tile: com.fancyfin.tv.data.CollectionTile) : Route()
+    class Live(val channels: List<com.fancyfin.tv.data.LiveChannel>, val start: Int) : Route()
 }
 
 /** The whole app. */
@@ -52,6 +53,7 @@ fun FancyfinApp() {
     val collections = remember { CollectionsState() }
     val searchState = remember { SearchState() }
     val discover = remember { DiscoverState() }
+    val live = remember { LiveState() }
     var choice by remember { mutableStateOf<Pair<Item, List<MediaVersion>>?>(null) }
 
     TvScale {
@@ -163,6 +165,7 @@ fun FancyfinApp() {
                     Tab.Home, Tab.Movies, Tab.Shows -> BrowseScreen(route.tab, screens.getOrPut("tab:${route.tab}") { FeatureState() }, client, open, play, openGenre, openTitle, goTab, signOut)
                     Tab.Search -> SearchScreen(searchState, client, open, goTab, signOut)
                     Tab.Discover -> DiscoverScreen(discover, client, openTitle, goTab, signOut)
+                    Tab.Live -> LiveScreen(live, client, { list, at -> stack.add(Route.Live(list, at)) }, goTab, signOut)
                     Tab.Collections -> CollectionsScreen(client, collections, { stack.add(Route.Collection(it)) }, goTab, signOut)
                     Tab.Settings -> SettingsScreen(client, goTab, signOut)
                     Tab.Downloads -> DownloadsScreen(client, goTab, signOut)
@@ -184,6 +187,7 @@ fun FancyfinApp() {
                     val top = stack.lastOrNull()
                     if (top is Route.Title && top.ref.server?.id == route.item.id && stack.size > 1) stack.removeAt(stack.lastIndex)
                 }
+                is Route.Live -> LivePlayerScreen(route.channels, route.start, client, back)
                 is Route.Person -> androidx.compose.runtime.key(route.ref) { PersonScreen(route.ref, client, openTitle) }
                 is Route.Play -> androidx.compose.runtime.key(route.item.id) {
                     PlayerScreen(route.item, client, route.sourceId, route.maxHeight, back) { next ->

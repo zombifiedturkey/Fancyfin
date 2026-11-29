@@ -6,6 +6,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -87,6 +88,7 @@ enum class Tab(val label: String, val section: String, val inMenu: Boolean = tru
     Shows("TV Shows", "Browse"),
     Collections("Collections", "Browse"),
     Discover("Discover", "Browse"),
+    Live("Live TV", "Browse"),
     // Still reachable in code, no longer in the menu.
     AllMovies("All movies", "Library", false),
     AllShows("All shows", "Library", false),
@@ -147,6 +149,7 @@ private fun tabIcon(tab: Tab): ImageVector = when (tab) {
     Tab.Movies -> Icons.Filled.PlayArrow
     Tab.Collections -> Icons.Filled.Star
     Tab.Discover -> Icons.Filled.Favorite
+    Tab.Live -> Icons.Filled.Notifications
     Tab.Settings -> Icons.Filled.Settings
     else -> Icons.Filled.Menu
 }
