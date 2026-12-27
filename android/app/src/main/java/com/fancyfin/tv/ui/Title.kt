@@ -424,7 +424,7 @@ fun TitleScreen(
             }
 
             Column(
-                (if (UiSettings.blocks) Modifier.align(Alignment.TopStart).fillMaxSize().padding(top = 58.dp) else Modifier.align(Alignment.BottomStart).fillMaxWidth().height(ROW_VIEW_H))
+                (if (UiSettings.blocks) Modifier.align(Alignment.TopStart).fillMaxSize().padding(top = 54.dp) else Modifier.align(Alignment.BottomStart).fillMaxWidth().height(ROW_VIEW_H))
                     .onPreviewKeyEvent { ev ->
                         if (ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                         val last = keys.size - 1
@@ -671,7 +671,7 @@ fun TitleScreen(
                     }
                     Spacer(Modifier.height(4.dp))
                 }
-                Box(Modifier.fillMaxWidth().weight(1f).clipToBounds()) {
+                Box(Modifier.fillMaxWidth().weight(1f).padding(bottom = if (UiSettings.blocks) 4.dp else 0.dp).clipToBounds()) {
                     keys.forEachIndexed { si, key ->
                         val current = si == rowShown
                         val fade by animateFloatAsState(if (current) 1f else 0f, tween(260), label = "titleRowFade")
@@ -716,7 +716,7 @@ fun TitleScreen(
                                 }
                                 "cast" -> Column(Modifier.focusRequester(sectionReq[si])) {
                                     if (!UiSettings.blocks) SectionTitle("Cast & Crew")
-                            if (UiSettings.blocks) BlocksCast(defaultSpec, t?.cast ?: emptyList(), onPerson) else HRow(defaultSpec, spacing = 14.dp) {
+                            if (UiSettings.blocks) BlocksCast(defaultSpec, t?.cast ?: emptyList(), onPerson, (maxWidth - 20.dp) / 4, maxHeight - 330.dp - 4.dp - 38.dp) else HRow(defaultSpec, spacing = 14.dp) {
                                 items(t?.cast ?: emptyList()) { p ->
                                     Column(Modifier.width(92.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                         FocusBox(
@@ -848,14 +848,14 @@ private fun MiniStat(label: String, value: String, bg: Color, labelColor: Color,
 /** The cast as one full row of photo tiles with a coloured name block under each; coloured blocks fill the rest. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun BlocksCast(spec: androidx.compose.foundation.gestures.BringIntoViewSpec, cast: List<Person>, onPerson: (Person) -> Unit) {
-    val slots = 7
-    HRow(spec, spacing = 4.dp, vertical = 4.dp, pad = 4.dp) {
+private fun BlocksCast(spec: androidx.compose.foundation.gestures.BringIntoViewSpec, cast: List<Person>, onPerson: (Person) -> Unit, tileW: Dp, photoH: Dp) {
+    val slots = 4
+    HRow(spec, spacing = 4.dp, vertical = 0.dp, pad = 4.dp) {
         itemsIndexed(cast) { i, p ->
             val tile = Blocks.Tiles[i % Blocks.Tiles.size]
             val ink = Blocks.onTile(tile)
-            Column(Modifier.width(132.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                FocusBox(onClick = { onPerson(p) }, modifier = Modifier.width(132.dp).height(100.dp), shape = RoundedCornerShape(0.dp), focusedScale = 1f, edge = false) {
+            Column(Modifier.width(tileW), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                FocusBox(onClick = { onPerson(p) }, modifier = Modifier.width(tileW).height(photoH), shape = RoundedCornerShape(0.dp), focusedScale = 1f, edge = false) {
                     Box(Modifier.fillMaxSize().background(Blocks.Soot)) {
                         if (p.photo != null) {
                             AsyncImage(model = p.photo, contentDescription = p.name, contentScale = ContentScale.Crop, alignment = Alignment.TopCenter, modifier = Modifier.fillMaxSize())
@@ -867,15 +867,15 @@ private fun BlocksCast(spec: androidx.compose.foundation.gestures.BringIntoViewS
                         }
                     }
                 }
-                Column(Modifier.fillMaxWidth().height(34.dp).background(tile).padding(horizontal = 6.dp, vertical = 3.dp), verticalArrangement = Arrangement.Center) {
-                    Text(p.name.caps(), color = ink, fontSize = 11.sp, lineHeight = 11.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Column(Modifier.fillMaxWidth().height(34.dp).background(tile).padding(horizontal = 8.dp, vertical = 3.dp), verticalArrangement = Arrangement.Center) {
+                    Text(p.name.caps(), color = ink, fontSize = 13.sp, lineHeight = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     p.role?.let { Text(it.caps(), color = ink.copy(alpha = 0.75f), fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
             }
         }
         if (cast.size < slots) {
             itemsIndexed(List(slots - cast.size) { it }) { k, _ ->
-                Box(Modifier.width(132.dp).height(138.dp).background(Blocks.Tiles[(cast.size + k) % Blocks.Tiles.size].copy(alpha = 0.55f)))
+                Box(Modifier.width(tileW).height(photoH + 38.dp).background(Blocks.Tiles[(cast.size + k) % Blocks.Tiles.size]))
             }
         }
     }
