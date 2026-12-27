@@ -1,5 +1,6 @@
 package com.fancyfin.tv.ui
 
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.layout.Spacer
@@ -133,8 +134,9 @@ internal fun PosterTile(
     height: Dp = 150.dp,
     modifier: Modifier = Modifier,
 ) {
+    val tileH = if (UiSettings.blocks && height == 150.dp) 128.dp else height
     Column(Modifier.width(width), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        FocusBox(onClick = onClick, modifier = modifier.width(width).height(height), edge = UiSettings.posterBorder, focusedScale = 1.06f) { _ ->
+        FocusBox(onClick = onClick, modifier = modifier.width(width).height(tileH), edge = UiSettings.posterBorder, focusedScale = 1.06f) { _ ->
             Box(Modifier.fillMaxSize().background(Palette.GlassFill)) {
                 if (url != null) AsyncImage(model = url, contentDescription = title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                 if (current) Box(Modifier.fillMaxSize().border(2.dp, Palette.Accent, RoundedCornerShape(UiSettings.corner.card)))
@@ -611,7 +613,38 @@ fun TitleScreen(
                         }
                     }
                 }
-                if (UiSettings.blocks) {
+                if (UiSettings.blocks && kind == "movie") {
+                    Row(Modifier.fillMaxWidth().height(220.dp).padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Column(Modifier.weight(1f).fillMaxWidth().background(Blocks.Ocean).padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                                val kicker = listOfNotNull(
+                                    tagline?.takeIf { it.isNotBlank() },
+                                    if (ref.server == null) "Not on your server" else best?.let { it.resolution + if (it.codec.isNotEmpty()) " (${it.codec})" else "" },
+                                    if (ref.server == null) status else null,
+                                    arrNote,
+                                ).joinToString(" · ")
+                                Text(kicker.caps(), color = Blocks.Ice, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(title.caps(), color = Blocks.Cream, fontSize = 30.sp, lineHeight = 29.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text(overview ?: "", color = Blocks.Ice, fontSize = 13.sp, lineHeight = 15.sp, maxLines = 5, overflow = TextOverflow.Ellipsis)
+                            }
+                            Row(Modifier.fillMaxWidth().height(54.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                MiniStat("Rating", rating?.let { "%.1f".format(it) } ?: "–", Blocks.Teal, Blocks.Mist, Blocks.Cream, Modifier.weight(1f))
+                                MiniStat("Rated", shown?.officialRating ?: "–", Blocks.Charcoal, Blocks.Sand, Blocks.Cream, Modifier.weight(1f))
+                                MiniStat("Runtime", runtimeText(minutes) ?: "–", Blocks.Paper, Blocks.Ink, Blocks.Ink, Modifier.weight(1f))
+                            }
+                        }
+                        Box(Modifier.fillMaxHeight().aspectRatio(16f / 9f).background(Blocks.Soot)) {
+                            hero?.let { AsyncImage(model = it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+                            val logoUrl = shown?.let { client.logo(it) }
+                            if (logoUrl != null) {
+                                Box(Modifier.align(Alignment.TopStart).padding(8.dp).background(Blocks.Ground.copy(alpha = 0.75f)).padding(horizontal = 10.dp, vertical = 6.dp)) {
+                                    AsyncImage(model = logoUrl, contentDescription = title, contentScale = ContentScale.Fit, alignment = Alignment.CenterStart, modifier = Modifier.height(44.dp).width(190.dp))
+                                }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(4.dp))
+                } else if (UiSettings.blocks) {
                     Row(Modifier.fillMaxWidth().height(108.dp).padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         Column(Modifier.weight(1f).fillMaxHeight().background(Blocks.Ocean).padding(horizontal = 14.dp, vertical = 9.dp), verticalArrangement = Arrangement.SpaceBetween) {
                             val kicker = listOfNotNull(
@@ -682,8 +715,8 @@ fun TitleScreen(
                                     }
                                 }
                                 "cast" -> Column(Modifier.focusRequester(sectionReq[si])) {
-                                    SectionTitle("Cast & Crew")
-                            HRow(defaultSpec, spacing = 14.dp) {
+                                    if (!UiSettings.blocks) SectionTitle("Cast & Crew")
+                            if (UiSettings.blocks) BlocksCast(defaultSpec, t?.cast ?: emptyList(), onPerson) else HRow(defaultSpec, spacing = 14.dp) {
                                 items(t?.cast ?: emptyList()) { p ->
                                     Column(Modifier.width(92.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                         FocusBox(
@@ -799,6 +832,51 @@ private fun BlockBtn(label: String, onClick: () -> Unit, modifier: Modifier = Mo
         Row(Modifier.fillMaxSize().background(if (lit) Blocks.Cream else Blocks.Charcoal), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
             if (icon != null) androidx.compose.material3.Icon(icon, null, tint = if (lit) Blocks.Ember else Blocks.Cream, modifier = Modifier.size(20.dp))
             Text(label.caps(), color = if (lit) Blocks.Ember else Blocks.Cream, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, modifier = Modifier.padding(start = if (icon != null) 6.dp else 0.dp))
+        }
+    }
+}
+
+/** A small wide stat: label on the left over a medium value. */
+@Composable
+private fun MiniStat(label: String, value: String, bg: Color, labelColor: Color, valueColor: Color, modifier: Modifier) {
+    Column(modifier.fillMaxHeight().background(bg).padding(horizontal = 10.dp, vertical = 5.dp), verticalArrangement = Arrangement.SpaceBetween) {
+        Text(label.caps(), color = labelColor, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(value.caps(), color = valueColor, fontSize = 24.sp, lineHeight = 24.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+    }
+}
+
+/** The cast as one full row of photo tiles with a coloured name block under each; coloured blocks fill the rest. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun BlocksCast(spec: androidx.compose.foundation.gestures.BringIntoViewSpec, cast: List<Person>, onPerson: (Person) -> Unit) {
+    val slots = 7
+    HRow(spec, spacing = 4.dp, vertical = 4.dp, pad = 4.dp) {
+        itemsIndexed(cast) { i, p ->
+            val tile = Blocks.Tiles[i % Blocks.Tiles.size]
+            val ink = Blocks.onTile(tile)
+            Column(Modifier.width(132.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                FocusBox(onClick = { onPerson(p) }, modifier = Modifier.width(132.dp).height(100.dp), shape = RoundedCornerShape(0.dp), focusedScale = 1f, edge = false) {
+                    Box(Modifier.fillMaxSize().background(Blocks.Soot)) {
+                        if (p.photo != null) {
+                            AsyncImage(model = p.photo, contentDescription = p.name, contentScale = ContentScale.Crop, alignment = Alignment.TopCenter, modifier = Modifier.fillMaxSize())
+                        } else {
+                            Text(
+                                p.name.split(" ").filter { it.isNotEmpty() }.take(2).joinToString("") { it.first().uppercase() },
+                                color = Blocks.Cream, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.align(Alignment.Center),
+                            )
+                        }
+                    }
+                }
+                Column(Modifier.fillMaxWidth().height(34.dp).background(tile).padding(horizontal = 6.dp, vertical = 3.dp), verticalArrangement = Arrangement.Center) {
+                    Text(p.name.caps(), color = ink, fontSize = 11.sp, lineHeight = 11.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    p.role?.let { Text(it.caps(), color = ink.copy(alpha = 0.75f), fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                }
+            }
+        }
+        if (cast.size < slots) {
+            itemsIndexed(List(slots - cast.size) { it }) { k, _ ->
+                Box(Modifier.width(132.dp).height(138.dp).background(Blocks.Tiles[(cast.size + k) % Blocks.Tiles.size].copy(alpha = 0.55f)))
+            }
         }
     }
 }
