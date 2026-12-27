@@ -242,10 +242,13 @@ fun Shell(
         },
     ) {
         if (UiSettings.blocks) {
-            Column(Modifier.fillMaxSize()) {
-                TopBar(current, onTab)
-                Box(Modifier.weight(1f).fillMaxWidth()) {
-                    content(Modifier.focusRequester(contentFocus).focusGroup())
+            val barFocus = remember { FocusRequester() }
+            androidx.compose.runtime.CompositionLocalProvider(LocalTopBar provides barFocus) {
+                Column(Modifier.fillMaxSize()) {
+                    TopBar(current, onTab, barFocus)
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                        content(Modifier.focusRequester(contentFocus).focusGroup())
+                    }
                 }
             }
         } else {
@@ -360,9 +363,12 @@ fun Shell(
     }
 }
 
+/** Lets a page send focus up to the current tab of the top bar. */
+val LocalTopBar = androidx.compose.runtime.staticCompositionLocalOf<FocusRequester?> { null }
+
 /** The Blocks menu bar across the top: the Fancyfin block, one block per page, and the clock. */
 @Composable
-private fun TopBar(current: Tab, onTab: (Tab) -> Unit) {
+private fun TopBar(current: Tab, onTab: (Tab) -> Unit, barFocus: FocusRequester) {
     val tabs = Pins.tabOrder.toList().filter { it != Tab.Settings } + Tab.Settings
     Row(Modifier.fillMaxWidth().height(54.dp).padding(start = 4.dp, end = 4.dp, top = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(Modifier.width(150.dp).fillMaxHeight().background(Blocks.Tomato), contentAlignment = Alignment.CenterStart) {
@@ -371,7 +377,7 @@ private fun TopBar(current: Tab, onTab: (Tab) -> Unit) {
         tabs.forEach { tab ->
             FocusBox(
                 onClick = { onTab(tab) },
-                modifier = Modifier.weight(1f).fillMaxHeight(),
+                modifier = Modifier.weight(1f).fillMaxHeight().then(if (tab == current) Modifier.focusRequester(barFocus) else Modifier),
                 shape = RoundedCornerShape(0.dp),
                 focusedScale = 1f,
                 edge = false,

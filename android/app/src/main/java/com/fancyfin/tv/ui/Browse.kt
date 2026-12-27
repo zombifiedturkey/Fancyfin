@@ -281,6 +281,7 @@ fun FeatureList(
     genreTypes: String = "",
 ) {
     val scope = rememberCoroutineScope()
+    val topBar = LocalTopBar.current
     var listFocused by remember { mutableStateOf(false) }
     val selected = state.selected
     var focusRow by state::focusRow
@@ -376,7 +377,10 @@ fun FeatureList(
                             focusRow == genreIdx && !stripFocused -> false
                             focusRow > 0 -> { goRow(focusRow - 1); true }
                             // Blocks has a menu bar above the first row: let Up reach it.
-                            else -> !UiSettings.blocks
+                            else -> {
+                if (UiSettings.blocks && topBar != null) { try { topBar.requestFocus() } catch (e: Exception) { /* not laid out */ } }
+                true
+            }
                         }
                         else -> false
                     }
