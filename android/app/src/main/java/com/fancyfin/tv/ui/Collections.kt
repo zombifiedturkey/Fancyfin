@@ -170,7 +170,7 @@ private fun CollectionCard(tile: CollectionTile, modifier: Modifier, onClick: ()
                 Text(
                     tile.kind.uppercase(), color = Palette.Text, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp,
                     modifier = Modifier.align(Alignment.TopStart).padding(6.dp)
-                        .background(Color(0x99000000), RoundedCornerShape(50))
+                        .background(Color(0x99000000), pillShape())
                         .padding(horizontal = 7.dp, vertical = 2.dp),
                 )
             }
@@ -184,8 +184,8 @@ private fun CollectionCard(tile: CollectionTile, modifier: Modifier, onClick: ()
             color = Palette.TextMuted, fontSize = 11.sp,
         )
         if (total != null && total > tile.owned) {
-            Box(Modifier.fillMaxWidth().height(3.dp).background(Color(0x33FFFFFF), RoundedCornerShape(50))) {
-                Box(Modifier.fillMaxWidth((tile.owned.toFloat() / total).coerceIn(0f, 1f)).fillMaxHeight().background(Palette.Accent, RoundedCornerShape(50)))
+            Box(Modifier.fillMaxWidth().height(3.dp).background(Color(0x33FFFFFF), pillShape())) {
+                Box(Modifier.fillMaxWidth((tile.owned.toFloat() / total).coerceIn(0f, 1f)).fillMaxHeight().background(Palette.Accent, pillShape()))
             }
         }
     }

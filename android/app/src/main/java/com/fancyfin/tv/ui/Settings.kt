@@ -77,8 +77,12 @@ enum class BackgroundChoice(val label: String, val color: Color) {
 
 /** Look-and-feel choices, remembered between launches. Reading them in a screen updates it when they change. */
 object UiSettings {
-    var corner by mutableStateOf(Corner.Light)
+    var cornerChoice by mutableStateOf(Corner.Light)
         private set
+    /** The Blocks look: flat colour blocks, square corners, Big Shoulders type. Off gives the older glass look. */
+    var blocks by mutableStateOf(true)
+        private set
+    val corner: Corner get() = if (blocks) Corner.Square else cornerChoice
     var posterBorder by mutableStateOf(true)
         private set
     var showUpNext by mutableStateOf(true)
@@ -115,7 +119,8 @@ object UiSettings {
     fun load(context: Context) {
         val p = context.getSharedPreferences(MainActivity.PREFS, Context.MODE_PRIVATE)
         prefs = p
-        corner = Corner.values().firstOrNull { it.name == p.getString("ui_corner", null) } ?: Corner.Light
+        cornerChoice = Corner.values().firstOrNull { it.name == p.getString("ui_corner", null) } ?: Corner.Light
+        blocks = p.getBoolean("ui_blocks", true)
         posterBorder = p.getBoolean("ui_poster_border", true)
         showUpNext = p.getBoolean("ui_up_next", true)
         glass = Glass.values().firstOrNull { it.name == p.getString("ui_glass", null) } ?: Glass.Balanced
@@ -174,8 +179,13 @@ object UiSettings {
         chooseAskArr(false)
     }
 
+    fun chooseBlocks(value: Boolean) {
+        blocks = value
+        prefs?.edit()?.putBoolean("ui_blocks", value)?.apply()
+    }
+
     fun chooseCorner(value: Corner) {
-        corner = value
+        cornerChoice = value
         prefs?.edit()?.putString("ui_corner", value.name)?.apply()
     }
 
@@ -244,9 +254,14 @@ fun SettingsScreen(client: com.fancyfin.tv.data.JellyfinClient, onTab: (Tab) -> 
                     GlassButton("Off", { UiSettings.chooseAdvanced(false) }, primary = !UiSettings.advanced)
                 }
 
-                SettingRow("Window corners") {
+                SettingRow("Look  —  Blocks is flat colour blocks with Big Shoulders type; Classic is the frosted glass look") {
+                    GlassButton("Blocks", { UiSettings.chooseBlocks(true) }, primary = UiSettings.blocks)
+                    GlassButton("Classic", { UiSettings.chooseBlocks(false) }, primary = !UiSettings.blocks)
+                }
+
+                SettingRow("Window corners  —  Classic look only") {
                     Corner.values().forEach { c ->
-                        GlassButton(c.label, { UiSettings.chooseCorner(c) }, primary = c == UiSettings.corner)
+                        GlassButton(c.label, { UiSettings.chooseCorner(c) }, primary = c == UiSettings.cornerChoice)
                     }
                 }
 
@@ -261,7 +276,7 @@ fun SettingsScreen(client: com.fancyfin.tv.data.JellyfinClient, onTab: (Tab) -> 
                         FocusBox(
                             onClick = { UiSettings.chooseAccent(a) },
                             modifier = Modifier.size(34.dp),
-                            shape = RoundedCornerShape(50),
+                            shape = pillShape(),
                             focusedScale = 1.15f,
                         ) {
                             Box(Modifier.fillMaxSize().background(a.color), contentAlignment = Alignment.Center) {
@@ -276,7 +291,7 @@ fun SettingsScreen(client: com.fancyfin.tv.data.JellyfinClient, onTab: (Tab) -> 
                         FocusBox(
                             onClick = { UiSettings.chooseBackground(b) },
                             modifier = Modifier.size(34.dp),
-                            shape = RoundedCornerShape(50),
+                            shape = pillShape(),
                             focusedScale = 1.15f,
                         ) {
                             Box(Modifier.fillMaxSize().background(b.color), contentAlignment = Alignment.Center) {

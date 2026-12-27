@@ -105,6 +105,11 @@ enum class Tab(val label: String, val section: String, val inMenu: Boolean = tru
 @Composable
 fun Backdrop(url: String?) {
     SideEffect { WallpaperState.url = url }
+    if (UiSettings.blocks) {
+        // Blocks is flat: the ground colour, nothing on it.
+        Box(Modifier.fillMaxSize().background(Blocks.Ground))
+        return
+    }
     Box(Modifier.fillMaxSize().background(Palette.Background)) {
         if (UiSettings.backgroundPicture && url != null) {
             Crossfade(targetState = url, label = "backdrop") { target ->
@@ -156,10 +161,10 @@ private fun tabIcon(tab: Tab): ImageVector = when (tab) {
 
 @Composable
 private fun Avatar(size: androidx.compose.ui.unit.Dp) {
-    Box(Modifier.size(size).background(Palette.Accent, CircleShape), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(size).background(Palette.Accent, pillShape()), contentAlignment = Alignment.Center) {
         Text(
             (UserState.name?.firstOrNull() ?: 'F').uppercase(),
-            color = Color.Black, fontSize = (size.value * 0.5f).sp, fontWeight = FontWeight.Bold,
+            color = if (UiSettings.blocks) Blocks.Ember else Color.Black, fontSize = (size.value * 0.5f).sp, fontWeight = FontWeight.Bold,
         )
     }
 }
@@ -176,6 +181,13 @@ fun ClockPill(modifier: Modifier = Modifier) {
     }
     val text = remember(now / 60_000L) {
         java.text.SimpleDateFormat("h:mm a", java.util.Locale.getDefault()).format(java.util.Date(now))
+    }
+    if (UiSettings.blocks) {
+        Text(
+            text.uppercase(), color = Blocks.Ember, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold,
+            modifier = modifier.background(Blocks.Tomato).padding(horizontal = 12.dp, vertical = 3.dp),
+        )
+        return
     }
     Text(
         text, color = Palette.Text, fontSize = 10.sp, fontWeight = FontWeight.SemiBold,
@@ -236,7 +248,7 @@ fun Shell(
 
         // Dim what's behind the menu so the text in it stays easy to read.
         AnimatedVisibility(visible = open, enter = fadeIn(), exit = fadeOut()) {
-            Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Color(0x99000000), 0.5f to Color(0x44000000), 1f to Color(0x00000000))))
+            Box(Modifier.fillMaxSize().background(if (UiSettings.blocks) Color(0x99000000) else Color.Transparent).background(Brush.horizontalGradient(0f to Color(0x99000000), 0.5f to Color(0x44000000), 1f to Color(0x00000000))))
         }
 
         AnimatedVisibility(
@@ -248,11 +260,11 @@ fun Shell(
             Column(
                 Modifier
                     .padding(start = 10.dp, top = 10.dp, bottom = 10.dp)
-                    .width(190.dp)
+                    .width(if (UiSettings.blocks) 210.dp else 190.dp)
                     .fillMaxHeight()
                     .clip(panel)
                     .background(Palette.Panel)
-                    .background(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.09f), 1f to Color.White.copy(alpha = 0.02f)))
+                    .background(Brush.verticalGradient(0f to Color.White.copy(alpha = if (UiSettings.blocks) 0f else 0.09f), 1f to Color.White.copy(alpha = if (UiSettings.blocks) 0f else 0.02f)))
                     .border(1.dp, Palette.GlassEdge, panel)
                     .focusProperties { exit = { FocusRequester.Cancel } }
                     .focusGroup()
@@ -265,7 +277,7 @@ fun Shell(
                         }
                     }
                     .padding(start = 10.dp, end = 10.dp, top = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                verticalArrangement = Arrangement.spacedBy(if (UiSettings.blocks) 3.dp else 2.dp),
             ) {
                 Row(Modifier.padding(start = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Avatar(20.dp)
@@ -343,7 +355,7 @@ fun Shell(
 
 @Composable
 private fun MenuHeading(text: String) {
-    Text(text, color = Palette.TextMuted, fontSize = 9.sp, letterSpacing = 1.2.sp, modifier = Modifier.padding(start = 8.dp, top = 12.dp, bottom = 2.dp))
+    Text(text, color = Palette.TextMuted, fontSize = 10.sp, letterSpacing = 1.2.sp, modifier = Modifier.padding(start = 8.dp, top = 12.dp, bottom = 2.dp))
 }
 
 @Composable
@@ -359,15 +371,18 @@ private fun MenuItem(
         onClick = onClick,
         onLongClick = onLongClick,
         modifier = modifier.fillMaxWidth().height(30.dp),
-        shape = RoundedCornerShape(50),
+        shape = pillShape(),
         focusedScale = 1.02f,
         edge = false,
     ) { focused ->
-        val ink = if (selected) Color.Black else Palette.Text
+        val blocks = UiSettings.blocks
+        val ink = if (selected) (if (blocks) Blocks.Ember else Color.Black) else Palette.Text
         Box(
             Modifier.fillMaxSize()
                 .background(
                     when {
+                        blocks && selected -> Blocks.Cream
+                        blocks -> Blocks.Charcoal
                         selected -> Color.White
                         focused -> Color.White.copy(alpha = 0.22f)
                         else -> Color.Transparent
@@ -379,7 +394,7 @@ private fun MenuItem(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (icon != null) Icon(icon, null, tint = ink, modifier = Modifier.size(13.dp))
                 Text(
-                    label, color = ink, fontSize = 12.sp, maxLines = 1,
+                    label.caps(), color = ink, fontSize = 12.sp, maxLines = 1,
                     fontWeight = if (selected || focused) FontWeight.SemiBold else FontWeight.Normal,
                 )
             }

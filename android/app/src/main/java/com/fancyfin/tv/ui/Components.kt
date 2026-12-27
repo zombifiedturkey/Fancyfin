@@ -58,7 +58,7 @@ fun FocusBox(
     content: @Composable BoxScope.(focused: Boolean) -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
-    val scale by animateFloatAsState(if (focused) focusedScale else 1f, label = "focusScale")
+    val scale by animateFloatAsState(if (focused) (if (UiSettings.blocks) minOf(focusedScale, 1.04f) else focusedScale) else 1f, label = "focusScale")
     Box(
         modifier
             .scale(scale)
@@ -66,7 +66,7 @@ fun FocusBox(
             .then(
                 // The bright ring around whatever you're on always stays; the faint one at rest is optional.
                 if (focused) {
-                    Modifier.border(BorderStroke(2.dp, Palette.Text), shape)
+                    Modifier.border(BorderStroke(if (UiSettings.blocks) 2.5.dp else 2.dp, Palette.Text), shape)
                 } else if (edge) {
                     Modifier.border(BorderStroke(1.dp, Palette.GlassEdge), shape)
                 } else {
@@ -102,7 +102,11 @@ fun GlassButton(
         shape = RoundedCornerShape(UiSettings.corner.button),
         focusedScale = 1.06f,
     ) { focused ->
+        val blocks = UiSettings.blocks
         val fill = when {
+            blocks && primary -> Blocks.Cream
+            blocks && clear -> Blocks.Soot
+            blocks -> Blocks.Charcoal
             primary && focused -> Palette.Accent
             primary -> Palette.Accent.copy(alpha = 0.85f)
             focused -> Palette.GlassFillStrong
@@ -111,8 +115,8 @@ fun GlassButton(
         }
         Box(Modifier.fillMaxHeight().background(fill).padding(horizontal = if (small) 9.dp else if (compact) 12.dp else 18.dp), contentAlignment = Alignment.Center) {
             Text(
-                label,
-                color = if (primary) Color.Black else Palette.Text,
+                label.caps(),
+                color = if (primary) (if (blocks) Blocks.Ember else Color.Black) else Palette.Text,
                 fontSize = if (small) 9.sp else if (compact) 11.sp else 13.sp,
                 fontWeight = FontWeight.SemiBold,
             )
@@ -122,8 +126,8 @@ fun GlassButton(
 
 @Composable
 fun ProgressLine(progress: Float, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().height(3.dp).background(Color(0x66000000))) {
-        Box(Modifier.fillMaxHeight().fillMaxWidth(progress).background(Palette.Accent))
+    Box(modifier.fillMaxWidth().height(if (UiSettings.blocks) 5.dp else 3.dp).background(if (UiSettings.blocks) Blocks.Ground else Color(0x66000000))) {
+        Box(Modifier.fillMaxHeight().fillMaxWidth(progress).background(if (UiSettings.blocks) Blocks.Cream else Palette.Accent))
     }
 }
 
@@ -146,7 +150,8 @@ fun ItemCard(
         onFocused = onFocused,
         edge = UiSettings.posterBorder,
     ) {
-        Box(Modifier.fillMaxWidth().fillMaxHeight().background(Palette.GlassFill))
+        val tile = Blocks.Tiles[(item.name.hashCode() and 0x7fffffff) % Blocks.Tiles.size]
+        Box(Modifier.fillMaxWidth().fillMaxHeight().background(if (UiSettings.blocks) (if (url == null) tile else Blocks.Soot) else Palette.GlassFill))
         if (url != null) {
             AsyncImage(
                 model = url,
@@ -156,10 +161,12 @@ fun ItemCard(
             )
         } else {
             Text(
-                item.name,
-                color = Palette.TextMuted,
-                fontSize = 11.sp,
-                modifier = Modifier.align(Alignment.Center).padding(8.dp),
+                item.name.caps(),
+                color = if (UiSettings.blocks) Blocks.onTile(tile) else Palette.TextMuted,
+                fontSize = if (UiSettings.blocks) 17.sp else 11.sp,
+                fontWeight = if (UiSettings.blocks) FontWeight.ExtraBold else null,
+                lineHeight = if (UiSettings.blocks) 17.sp else androidx.compose.ui.unit.TextUnit.Unspecified,
+                modifier = Modifier.align(if (UiSettings.blocks) Alignment.BottomStart else Alignment.Center).padding(8.dp),
             )
         }
         item.progress?.let { ProgressLine(it, Modifier.align(Alignment.BottomStart)) }
@@ -187,11 +194,11 @@ fun MetaLine(item: Item, modifier: Modifier = Modifier) {
 /** The small pill on a poster for something that isn't on your server. */
 @Composable
 fun NotOnServerPill(modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(50)
+    val shape = pillShape()
     Text(
-        "Not on server", color = Palette.Text, fontSize = 8.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+        "Not on server".caps(), color = if (UiSettings.blocks) Blocks.Warn else Palette.Text, fontSize = 8.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
         modifier = modifier
-            .background(Color(0xCC000000), shape)
+            .background(if (UiSettings.blocks) Blocks.Ground else Color(0xCC000000), shape)
             .border(1.dp, Palette.GlassEdge, shape)
             .padding(horizontal = 7.dp, vertical = 2.dp),
     )
@@ -210,20 +217,24 @@ fun PillButton(
     FocusBox(
         onClick = onClick,
         modifier = modifier.height(if (small) 22.dp else 30.dp),
-        shape = RoundedCornerShape(50),
+        shape = pillShape(),
         focusedScale = 1.06f,
         edge = false,
     ) { focused ->
-        val ink = if (solid) Color.Black else Palette.Text
+        val blocks = UiSettings.blocks
+        val ink = if (solid) (if (blocks) Blocks.Ember else Color.Black) else Palette.Text
         Row(
             Modifier.fillMaxHeight()
-                .background(if (solid) Color.White.copy(alpha = if (focused) 1f else 0.92f) else Color.White.copy(alpha = if (focused) 0.32f else 0.18f))
+                .background(
+                    if (blocks) (if (solid) Blocks.Cream else Blocks.Charcoal)
+                    else if (solid) Color.White.copy(alpha = if (focused) 1f else 0.92f) else Color.White.copy(alpha = if (focused) 0.32f else 0.18f),
+                )
                 .padding(horizontal = if (small) 11.dp else 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(if (small) 4.dp else 6.dp),
         ) {
             if (icon != null) Icon(icon, null, tint = ink, modifier = Modifier.size(if (small) 11.dp else 14.dp))
-            Text(label, color = ink, fontSize = if (small) 10.sp else 12.sp, fontWeight = FontWeight.SemiBold)
+            Text(label.caps(), color = ink, fontSize = if (small) 10.sp else 12.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -234,15 +245,18 @@ fun IconCircleButton(icon: ImageVector, on: Boolean, onClick: () -> Unit, modifi
     FocusBox(
         onClick = onClick,
         modifier = modifier.size(if (small) 22.dp else 30.dp),
-        shape = CircleShape,
+        shape = pillShape(),
         focusedScale = 1.1f,
         edge = false,
     ) { focused ->
         Box(
-            Modifier.fillMaxSize().background(if (on) Color.White else Color.White.copy(alpha = if (focused) 0.32f else 0.18f)),
+            Modifier.fillMaxSize().background(
+                if (UiSettings.blocks) (if (on) Blocks.Cream else Blocks.Charcoal)
+                else if (on) Color.White else Color.White.copy(alpha = if (focused) 0.32f else 0.18f),
+            ),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, null, tint = if (on) Color.Black else Palette.Text, modifier = Modifier.size(if (small) 12.dp else 15.dp))
+            Icon(icon, null, tint = if (on) (if (UiSettings.blocks) Blocks.Ember else Color.Black) else Palette.Text, modifier = Modifier.size(if (small) 12.dp else 15.dp))
         }
     }
 }

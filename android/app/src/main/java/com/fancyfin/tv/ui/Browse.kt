@@ -392,7 +392,7 @@ fun FeatureList(
                 Box(Modifier.fillMaxWidth().height(ROW_VIEW_H - VIEW_HEADROOM), contentAlignment = Alignment.BottomStart) {
                 Column {
                     Row(Modifier.padding(start = 20.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(if (isGenre) genreName else section.title, color = Palette.Text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        Text((if (isGenre) genreName else section.title).caps(), color = Palette.Text, fontSize = if (UiSettings.blocks) 17.sp else 14.sp, fontWeight = if (UiSettings.blocks) FontWeight.ExtraBold else FontWeight.Bold)
                         if (isGenre) {
                             SortPill(
                                 "Genres ▾", false, { pickerOpen = si },
@@ -920,7 +920,7 @@ private fun PosterCard(
             NotOnServerPill(Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp))
         } else if (entry.onServer.played) {
             Box(
-                Modifier.align(Alignment.TopEnd).padding(5.dp).size(14.dp).background(Color(0xE6FFFFFF), RoundedCornerShape(50)),
+                Modifier.align(Alignment.TopEnd).padding(5.dp).size(14.dp).background(Color(0xE6FFFFFF), pillShape()),
                 contentAlignment = Alignment.Center,
             ) { Text("✓", color = Color.Black, fontSize = 9.sp, fontWeight = FontWeight.Bold) }
         }
@@ -944,7 +944,7 @@ internal fun SortPill(label: String, on: Boolean, onClick: () -> Unit, modifier:
         onClick = onClick,
         onFocused = onFocused,
         modifier = modifier.height(30.dp),
-        shape = RoundedCornerShape(50),
+        shape = pillShape(),
         focusedScale = 1.06f,
     ) { focused ->
         Box(
@@ -990,7 +990,7 @@ private fun GenrePicker(genres: List<String>, current: String?, allowAll: Boolea
                                 onClick = { onPick(g) },
                                 onLongClick = if (g != null) ({ onHold(g) }) else null,
                                 modifier = (if (i == lead) Modifier.focusRequester(first) else Modifier).width(125.dp).height(30.dp),
-                                shape = RoundedCornerShape(50),
+                                shape = pillShape(),
                                 focusedScale = 1.05f,
                                 edge = false,
                             ) { focused ->

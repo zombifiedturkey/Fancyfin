@@ -553,7 +553,7 @@ fun TitleScreen(
                                         FocusBox(
                                             onClick = { onPerson(p) },
                                             modifier = Modifier.size(84.dp),
-                                            shape = RoundedCornerShape(50),
+                                            shape = pillShape(),
                                             edge = false,
                                         ) { _ ->
                                             Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = 0.18f))) {
@@ -668,7 +668,7 @@ private fun InfoPill(text: String, accent: Boolean = false) {
 
 @Composable
 private fun Chip(text: String) {
-    val pill = RoundedCornerShape(50)
+    val pill = pillShape()
     Text(
         text, color = Palette.Text, fontSize = 10.sp, maxLines = 1,
         modifier = Modifier.background(Palette.GlassFill, pill).border(1.dp, Palette.GlassEdge, pill).padding(horizontal = 8.dp, vertical = 3.dp),

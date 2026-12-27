@@ -295,7 +295,7 @@ private fun DiscoverTile(e: HeroEntry, onClick: () -> Unit, onLongClick: () -> U
         Box(Modifier.fillMaxSize().background(Palette.GlassFill)) {
             e.poster?.let { AsyncImage(model = smallTmdb(it), contentDescription = e.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
             if (e.onServer != null) {
-                Box(Modifier.align(Alignment.TopEnd).padding(4.dp).width(16.dp).height(16.dp).background(Palette.Accent, CircleShape), contentAlignment = Alignment.Center) {
+                Box(Modifier.align(Alignment.TopEnd).padding(4.dp).width(16.dp).height(16.dp).background(Palette.Accent, pillShape()), contentAlignment = Alignment.Center) {
                     Icon(Icons.Filled.Check, null, tint = Color.Black, modifier = Modifier.width(11.dp).height(11.dp))
                 }
             }
@@ -332,7 +332,7 @@ private fun <T> ChoicePicker(title: String, options: List<T?>, label: (T?) -> St
                             FocusBox(
                                 onClick = { onPick(o) },
                                 modifier = (if (i == lead) Modifier.focusRequester(first) else Modifier).width(125.dp).height(30.dp),
-                                shape = RoundedCornerShape(50),
+                                shape = pillShape(),
                                 focusedScale = 1.05f,
                                 edge = false,
                             ) { focused ->

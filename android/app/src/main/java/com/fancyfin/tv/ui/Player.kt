@@ -665,7 +665,7 @@ private fun PlayerBody(
                             )
                         }
                     }
-                    Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(if (scrub != null) 10.dp else 6.dp).clip(RoundedCornerShape(50)).background(Color(0x40FFFFFF))) {
+                    Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(if (scrub != null) 10.dp else 6.dp).clip(pillShape()).background(Color(0x40FFFFFF))) {
                         if (duration > 0) {
                             Box(Modifier.fillMaxHeight().fillMaxWidth((buffered.toFloat() / duration).coerceIn(0f, 1f)).background(Color(0x40FFFFFF)))
                             Box(Modifier.fillMaxHeight().fillMaxWidth(fraction).background(Palette.Accent))

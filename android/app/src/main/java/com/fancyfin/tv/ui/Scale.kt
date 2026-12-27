@@ -18,7 +18,10 @@ fun TvScale(content: @Composable () -> Unit) {
     val metrics = LocalContext.current.resources.displayMetrics
     val density = metrics.widthPixels / REFERENCE_WIDTH_DP
     CompositionLocalProvider(
-        LocalDensity provides Density(density = density, fontScale = 1f),
-        content = content,
-    )
+        LocalDensity provides Density(density = density, fontScale = if (UiSettings.blocks) 1.2f else 1f),
+    ) {
+        androidx.compose.material3.ProvideTextStyle(
+            androidx.compose.ui.text.TextStyle(fontFamily = if (UiSettings.blocks) BlocksFont else androidx.compose.ui.text.font.FontFamily.Default),
+        ) { content() }
+    }
 }

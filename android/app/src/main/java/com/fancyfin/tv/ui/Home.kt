@@ -91,6 +91,17 @@ fun HeroBackdropUrl(url: String?) {
         return
     }
     val deep = Palette.Background
+    if (UiSettings.blocks) {
+        // A hard-edged picture block top right, the rest flat ground.
+        Box(Modifier.fillMaxSize().background(Blocks.Ground)) {
+            Box(Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 4.dp).fillMaxWidth(0.45f).fillMaxHeight(0.72f).background(Blocks.Soot)) {
+                Crossfade(targetState = url, label = "hero") { target ->
+                    AsyncImage(model = target, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                }
+            }
+        }
+        return
+    }
     Box(Modifier.fillMaxSize().background(deep)) {
         Crossfade(targetState = url, label = "hero") { target ->
             AsyncImage(model = target, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
@@ -139,10 +150,14 @@ fun InfoBlock(entry: HeroEntry?, client: JellyfinClient, modifier: Modifier = Mo
                 alignment = Alignment.CenterStart, modifier = Modifier.height(64.dp).width(280.dp),
             )
         } else {
-            Text(entry.title, color = Palette.Text, fontSize = 30.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(520.dp))
+            if (UiSettings.blocks) {
+                Text(entry.title.caps(), color = Palette.Text, fontSize = 44.sp, lineHeight = 40.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(520.dp))
+            } else {
+                Text(entry.title, color = Palette.Text, fontSize = 30.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(520.dp))
+            }
         }
         (entry.subtitle ?: server?.tagline)?.let {
-            Text(it, color = Palette.Text, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+            Text(it.caps(), color = if (UiSettings.blocks) Blocks.Ice else Palette.Text, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
         }
         Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             val facts = listOfNotNull(
@@ -154,7 +169,7 @@ fun InfoBlock(entry: HeroEntry?, client: JellyfinClient, modifier: Modifier = Mo
             server?.officialRating?.let {
                 Text(
                     it, color = Palette.Text, fontSize = 9.sp, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.background(Color(0x33FFFFFF), RoundedCornerShape(4.dp)).padding(horizontal = 5.dp, vertical = 1.dp),
+                    modifier = Modifier.background(if (UiSettings.blocks) Blocks.Charcoal else Color(0x33FFFFFF), RoundedCornerShape(if (UiSettings.blocks) 0.dp else 4.dp)).padding(horizontal = 5.dp, vertical = 1.dp),
                 )
             }
             entry.rating?.let { Text("★ " + "%.1f".format(it), color = Palette.Text, fontSize = 10.sp, fontWeight = FontWeight.SemiBold) }
@@ -162,7 +177,7 @@ fun InfoBlock(entry: HeroEntry?, client: JellyfinClient, modifier: Modifier = Mo
                 Text(
                     entry.status?.let { "Not on your server · $it" } ?: "Not on your server",
                     color = Palette.Text, fontSize = 9.sp, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.border(1.dp, Palette.GlassEdge, RoundedCornerShape(50)).padding(horizontal = 7.dp, vertical = 1.dp),
+                    modifier = (if (UiSettings.blocks) Modifier.background(Blocks.Ground) else Modifier.border(1.dp, Palette.GlassEdge, pillShape())).padding(horizontal = 7.dp, vertical = 1.dp),
                 )
             }
         }
