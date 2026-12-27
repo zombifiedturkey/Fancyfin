@@ -637,12 +637,6 @@ fun TitleScreen(
                         }
                         Box(Modifier.fillMaxHeight().aspectRatio(16f / 9f).background(Blocks.Soot)) {
                             hero?.let { AsyncImage(model = it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
-                            val logoUrl = shown?.let { client.logo(it) }
-                            if (logoUrl != null) {
-                                Box(Modifier.align(Alignment.TopStart).padding(8.dp).background(Blocks.Ground.copy(alpha = 0.75f)).padding(horizontal = 10.dp, vertical = 6.dp)) {
-                                    AsyncImage(model = logoUrl, contentDescription = title, contentScale = ContentScale.Fit, alignment = Alignment.CenterStart, modifier = Modifier.height(44.dp).width(190.dp))
-                                }
-                            }
                         }
                     }
                     Spacer(Modifier.height(4.dp))
@@ -718,7 +712,7 @@ fun TitleScreen(
                                 }
                                 "cast" -> Column(Modifier.focusRequester(sectionReq[si])) {
                                     if (!UiSettings.blocks) SectionTitle("Cast & Crew")
-                            if (UiSettings.blocks) BlocksCast(defaultSpec, t?.cast ?: emptyList(), onPerson, (screenW - 20.dp) / 4, screenH - 330.dp - 4.dp - 38.dp) else HRow(defaultSpec, spacing = 14.dp) {
+                            if (UiSettings.blocks) BlocksCast(defaultSpec, t?.cast ?: emptyList(), onPerson, (screenW - 36.dp) / 8, screenH - 330.dp - 4.dp - 38.dp) else HRow(defaultSpec, spacing = 14.dp) {
                                 items(t?.cast ?: emptyList()) { p ->
                                     Column(Modifier.width(92.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                         FocusBox(
@@ -851,7 +845,7 @@ private fun MiniStat(label: String, value: String, bg: Color, labelColor: Color,
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun BlocksCast(spec: androidx.compose.foundation.gestures.BringIntoViewSpec, cast: List<Person>, onPerson: (Person) -> Unit, tileW: Dp, photoH: Dp) {
-    val slots = 4
+    val slots = 8
     HRow(spec, spacing = 4.dp, vertical = 0.dp, pad = 4.dp) {
         itemsIndexed(cast) { i, p ->
             val tile = Blocks.Tiles[i % Blocks.Tiles.size]
@@ -860,7 +854,7 @@ private fun BlocksCast(spec: androidx.compose.foundation.gestures.BringIntoViewS
                 FocusBox(onClick = { onPerson(p) }, modifier = Modifier.width(tileW).height(photoH), shape = RoundedCornerShape(0.dp), focusedScale = 1f, edge = false) {
                     Box(Modifier.fillMaxSize().background(Blocks.Soot)) {
                         if (p.photo != null) {
-                            AsyncImage(model = p.photo, contentDescription = p.name, contentScale = ContentScale.Crop, alignment = Alignment.TopCenter, modifier = Modifier.fillMaxSize())
+                            AsyncImage(model = p.photo, contentDescription = p.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                         } else {
                             Text(
                                 p.name.split(" ").filter { it.isNotEmpty() }.take(2).joinToString("") { it.first().uppercase() },
@@ -869,8 +863,8 @@ private fun BlocksCast(spec: androidx.compose.foundation.gestures.BringIntoViewS
                         }
                     }
                 }
-                Column(Modifier.fillMaxWidth().height(34.dp).background(tile).padding(horizontal = 8.dp, vertical = 3.dp), verticalArrangement = Arrangement.Center) {
-                    Text(p.name.caps(), color = ink, fontSize = 13.sp, lineHeight = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Column(Modifier.fillMaxWidth().height(34.dp).background(tile).padding(horizontal = 5.dp, vertical = 3.dp), verticalArrangement = Arrangement.Center) {
+                    Text(p.name.caps(), color = ink, fontSize = 12.sp, lineHeight = 12.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     p.role?.let { Text(it.caps(), color = ink.copy(alpha = 0.75f), fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
             }
