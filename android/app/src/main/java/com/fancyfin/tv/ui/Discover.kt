@@ -2,6 +2,7 @@
 
 package com.fancyfin.tv.ui
 
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -181,7 +182,7 @@ fun DiscoverScreen(
 
     Shell(Tab.Discover, onTab, onSignOut) { contentModifier ->
         Box(Modifier.fillMaxSize()) {
-            HeroBackdrop(state.focused)
+            HeroBackdrop(state.focused, compact = true)
             CompositionLocalProvider(LocalBringIntoViewSpec provides NoAutoScroll) {
                 BoxWithConstraints(contentModifier.fillMaxSize()) {
                     InfoBlock(state.focused, client, Modifier.align(Alignment.TopStart).height((maxHeight - ROW_VIEW_H).coerceAtLeast(120.dp)))
@@ -238,7 +239,7 @@ fun DiscoverScreen(
                 Text(
                     it, color = Palette.Text, fontSize = 12.sp,
                     modifier = Modifier.align(Alignment.TopEnd).padding(top = 52.dp, end = 20.dp)
-                        .background(Color(0xB3000000), RoundedCornerShape(UiSettings.corner.button))
+                        .background(if (UiSettings.blocks) Blocks.Charcoal else Color(0xB3000000), RoundedCornerShape(UiSettings.corner.button))
                         .padding(horizontal = 14.dp, vertical = 8.dp),
                 )
             }
@@ -284,6 +285,24 @@ fun DiscoverScreen(
 /** A poster, with a tick when the title is already on your server. */
 @Composable
 private fun DiscoverTile(e: HeroEntry, onClick: () -> Unit, onLongClick: () -> Unit, onFocused: () -> Unit) {
+    if (UiSettings.blocks) {
+        Column(Modifier.width(92.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            DiscoverFace(e, onClick, onLongClick, onFocused)
+            val tile = Blocks.Tiles[(e.title.hashCode() and 0x7fffffff) % Blocks.Tiles.size]
+            val ink = Blocks.onTile(tile)
+            Column(Modifier.fillMaxWidth().height(34.dp).background(if (e.onServer != null) tile else Blocks.Charcoal).padding(horizontal = 5.dp, vertical = 3.dp), verticalArrangement = Arrangement.Center) {
+                val c = if (e.onServer != null) ink else Blocks.Cream
+                Text(e.title.caps(), color = c, fontSize = 9.sp, lineHeight = 10.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(e.year?.toString() ?: "", color = c.copy(alpha = 0.75f), fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            }
+        }
+        return
+    }
+    DiscoverFace(e, onClick, onLongClick, onFocused)
+}
+
+@Composable
+private fun DiscoverFace(e: HeroEntry, onClick: () -> Unit, onLongClick: () -> Unit, onFocused: () -> Unit) {
     FocusBox(
         onClick = onClick,
         onLongClick = onLongClick,

@@ -105,14 +105,22 @@ fun LiveScreen(
             CompositionLocalProvider(LocalBringIntoViewSpec provides NoAutoScroll) {
                 BoxWithConstraints(contentModifier.fillMaxSize()) {
                     Column(
-                        Modifier.align(Alignment.TopStart).fillMaxWidth()
-                            .height((maxHeight - ROW_VIEW_H).coerceAtLeast(120.dp))
-                            .padding(start = 20.dp, end = 60.dp, bottom = 10.dp),
+                        (if (UiSettings.blocks) {
+                            Modifier.align(Alignment.TopStart).fillMaxWidth(0.59f)
+                                .height((maxHeight - ROW_VIEW_H).coerceAtLeast(120.dp))
+                                .padding(start = 4.dp, top = 4.dp, bottom = 4.dp)
+                                .background(Blocks.Ocean)
+                                .padding(horizontal = 18.dp, vertical = 12.dp)
+                        } else {
+                            Modifier.align(Alignment.TopStart).fillMaxWidth()
+                                .height((maxHeight - ROW_VIEW_H).coerceAtLeast(120.dp))
+                                .padding(start = 20.dp, end = 60.dp, bottom = 10.dp)
+                        }),
                         verticalArrangement = Arrangement.Bottom,
                     ) {
                         val c = state.focused
                         val sourceName = guide?.tuners?.firstOrNull { it.id == c?.tunerId }?.name
-                        Text(c?.name ?: "Live TV", color = Palette.Text, fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text((c?.name ?: "Live TV").caps(), color = Palette.Text, fontSize = if (UiSettings.blocks) 34.sp else 28.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         val facts = listOfNotNull(c?.number?.let { "Channel $it" }, sourceName).joinToString("   ")
                         if (facts.isNotEmpty()) Text(facts, color = Palette.Text, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
                         val now = c?.onNow()
@@ -178,7 +186,7 @@ fun LiveScreen(
                         Text(
                             it, color = Palette.Text, fontSize = 10.sp,
                             modifier = Modifier.align(Alignment.TopStart).padding(top = 52.dp, start = 20.dp, end = 20.dp)
-                                .background(androidx.compose.ui.graphics.Color(0xB3000000), RoundedCornerShape(UiSettings.corner.button))
+                                .background(if (UiSettings.blocks) Blocks.Charcoal else androidx.compose.ui.graphics.Color(0xB3000000), RoundedCornerShape(UiSettings.corner.button))
                                 .padding(horizontal = 14.dp, vertical = 8.dp),
                         )
                     }
@@ -191,7 +199,7 @@ fun LiveScreen(
 /** A channel's logo on glass, with its name (and what is on) underneath. */
 @Composable
 private fun ChannelTile(c: LiveChannel, onClick: () -> Unit, onFocused: () -> Unit) {
-    Column(Modifier.width(140.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.width(140.dp), verticalArrangement = Arrangement.spacedBy(if (UiSettings.blocks) 4.dp else 8.dp)) {
         FocusBox(
             onClick = onClick,
             onFocused = onFocused,
@@ -207,7 +215,14 @@ private fun ChannelTile(c: LiveChannel, onClick: () -> Unit, onFocused: () -> Un
                 }
             }
         }
-        Text(
+        if (UiSettings.blocks) {
+            val tile = Blocks.Tiles[(c.name.hashCode() and 0x7fffffff) % Blocks.Tiles.size]
+            Text(
+                listOfNotNull(c.number, c.name).joinToString(" · ").caps(),
+                color = Blocks.onTile(tile), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth().background(tile).padding(horizontal = 6.dp, vertical = 6.dp),
+            )
+        } else Text(
             listOfNotNull(c.number, c.name).joinToString(" · "),
             color = Palette.Text, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )

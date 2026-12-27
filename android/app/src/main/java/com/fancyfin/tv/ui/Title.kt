@@ -1,5 +1,7 @@
 package com.fancyfin.tv.ui
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.draw.clipToBounds
@@ -114,7 +116,7 @@ private fun runtimeText(minutes: Int): String? =
 @Composable
 private fun SectionTitle(text: String) {
     Text(
-        text, color = Palette.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+        text.caps(), color = Palette.Text, fontSize = 15.sp, fontWeight = if (UiSettings.blocks) FontWeight.ExtraBold else FontWeight.SemiBold,
         modifier = Modifier.padding(start = 20.dp, bottom = 6.dp),
     )
 }
@@ -139,9 +141,17 @@ internal fun PosterTile(
                 if (!onServer) NotOnServerPill(Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp))
             }
         }
-        // Room for the focused poster to grow into without its border crossing the title.
-        Spacer(Modifier.height(5.dp))
-        Text(title, color = if (current) Palette.Accent else Palette.Text, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (UiSettings.blocks) {
+            Text(
+                title.caps(), color = if (current) Blocks.Ember else Blocks.Cream, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth().background(if (current) Blocks.Cream else Blocks.Charcoal).padding(horizontal = 6.dp, vertical = 6.dp),
+            )
+        } else {
+            // Room for the focused poster to grow into without its border crossing the title.
+            Spacer(Modifier.height(5.dp))
+            Text(title, color = if (current) Palette.Accent else Palette.Text, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 
@@ -360,12 +370,41 @@ fun TitleScreen(
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // The movie's picture fills the screen, washed with the background colour.
-        HeroBackdropUrl(hero)
-        ClockPill(Modifier.align(Alignment.TopEnd).padding(top = 14.dp, end = 20.dp))
+        HeroBackdropUrl(hero, compact = true, topInset = if (UiSettings.blocks) 54.dp else 0.dp)
+        if (UiSettings.blocks) {
+            Row(Modifier.align(Alignment.TopStart).fillMaxWidth().height(54.dp).padding(start = 4.dp, end = 4.dp, top = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Box(Modifier.width(96.dp).fillMaxHeight().background(Blocks.Charcoal), contentAlignment = Alignment.Center) {
+                    Text("‹ BACK", color = Blocks.Cream, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                }
+                Box(Modifier.weight(1f).fillMaxHeight().background(Blocks.Tomato), contentAlignment = Alignment.CenterStart) {
+                    Text(title.caps(), color = Blocks.Ember, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 14.dp))
+                }
+                ClockPill(Modifier.width(110.dp).fillMaxHeight())
+            }
+        } else {
+            ClockPill(Modifier.align(Alignment.TopEnd).padding(top = 14.dp, end = 20.dp))
+        }
 
         CompositionLocalProvider(LocalBringIntoViewSpec provides NoAutoScroll) {
             // Same spot and sizes as the browse pages' info block.
-            Column(
+            if (UiSettings.blocks) {
+                Box(Modifier.align(Alignment.TopStart).fillMaxWidth(0.59f).height((maxHeight - ROW_VIEW_H).coerceAtLeast(120.dp)).padding(start = 4.dp, top = 58.dp, bottom = 4.dp).background(Blocks.Ocean).padding(horizontal = 18.dp, vertical = 10.dp)) {
+                    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
+                        Text((tagline ?: "").caps(), color = Blocks.Ice, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            val chips = listOfNotNull(
+                                ep?.let { airDateText(it.premiere) } ?: year?.toString(),
+                                shown?.officialRating,
+                                runtimeText(minutes),
+                                genres.firstOrNull(),
+                            )
+                            chips.forEach { Text(it.caps(), color = Blocks.Cream, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.background(Blocks.Charcoal).padding(horizontal = 7.dp, vertical = 2.dp)) }
+                            rating?.let { Text("★ " + "%.1f".format(it), color = Blocks.Ink, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.background(Blocks.Paper).padding(horizontal = 7.dp, vertical = 2.dp)) }
+                        }
+                        Text(overview ?: "", color = Blocks.Ice, fontSize = 12.sp, lineHeight = 14.sp, maxLines = 4, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            } else Column(
                 Modifier.align(Alignment.TopStart).fillMaxWidth().height((maxHeight - ROW_VIEW_H).coerceAtLeast(120.dp)).padding(start = 20.dp, end = 60.dp, bottom = 10.dp),
                 verticalArrangement = Arrangement.Bottom,
             ) {
@@ -534,7 +573,23 @@ fun TitleScreen(
                                         items(seasons) { s -> GlassButton(s.name, onClick = { season = s; mem.seasonId = s.id; mem.episodeId = null; mem.openEpisodeId = null }, primary = s.id == season?.id, small = true, modifier = if (s.id == season?.id) Modifier.focusRequester(pillsReq) else Modifier) }
                                     }
                                     HRow(defaultSpec, vertical = 8.dp, modifier = Modifier.focusRequester(episodesReq), state = episodesState) {
-                                        items(episodes) { ep ->
+                                        itemsIndexed(episodes) { epIdx, ep ->
+                                            if (UiSettings.blocks) {
+                                                Column(Modifier.width(200.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                    ItemCard(ep, client, 200.dp, 112.dp, true, onClick = { onPlay(ep) }, onFocused = { focusedEp = ep; mem.episodeId = ep.id })
+                                                    val tile = if (ep.played) Blocks.Charcoal else Blocks.Tiles[epIdx % Blocks.Tiles.size]
+                                                    val ink = if (ep.played) Blocks.Cream else Blocks.onTile(tile)
+                                                    Row(Modifier.fillMaxWidth().height(50.dp).background(tile).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                        Text((ep.indexNumber?.toString() ?: "–"), color = ink, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+                                                            Text(ep.name.caps(), color = ink, fontSize = 11.sp, lineHeight = 12.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                                            val sub = listOfNotNull(runtimeText(ep.runtimeMinutes), if (ep.played) "Watched" else null).joinToString(" · ")
+                                                            if (sub.isNotEmpty()) Text(sub.caps(), color = ink.copy(alpha = 0.75f), fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                                        }
+                                                    }
+                                                }
+                                                return@itemsIndexed
+                                            }
                                             Column(Modifier.width(200.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
                                                 ItemCard(ep, client, 200.dp, 112.dp, true, onClick = { onPlay(ep) }, onFocused = { focusedEp = ep; mem.episodeId = ep.id })
                                                 Text(

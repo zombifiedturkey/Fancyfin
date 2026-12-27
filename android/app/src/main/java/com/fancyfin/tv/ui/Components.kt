@@ -1,5 +1,6 @@
 package com.fancyfin.tv.ui
 
+import androidx.compose.foundation.layout.width
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -142,6 +143,36 @@ fun ItemCard(
     onClick: () -> Unit,
     onFocused: () -> Unit = {},
     modifier: Modifier = Modifier,
+) {
+    if (UiSettings.blocks && !landscape) {
+        androidx.compose.foundation.layout.Column(Modifier.width(width), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            ItemFace(item, client, width, height, false, onClick, onFocused, modifier)
+            val tile = Blocks.Tiles[(item.name.hashCode() and 0x7fffffff) % Blocks.Tiles.size]
+            val ink = Blocks.onTile(tile)
+            androidx.compose.foundation.layout.Column(
+                Modifier.fillMaxWidth().height(38.dp).background(tile).padding(horizontal = 6.dp, vertical = 3.dp),
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Text((item.seriesName ?: item.name).caps(), color = ink, fontSize = 10.sp, lineHeight = 11.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                val sub = listOfNotNull(item.episodeLabel, item.year?.toString()).joinToString(" · ")
+                if (sub.isNotEmpty()) Text(sub, color = ink.copy(alpha = 0.75f), fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            }
+        }
+        return
+    }
+    ItemFace(item, client, width, height, landscape, onClick, onFocused, modifier)
+}
+
+@Composable
+private fun ItemFace(
+    item: Item,
+    client: JellyfinClient,
+    width: Dp,
+    height: Dp,
+    landscape: Boolean,
+    onClick: () -> Unit,
+    onFocused: () -> Unit,
+    modifier: Modifier,
 ) {
     val url = if (landscape) client.landscape(item) else client.poster(item) ?: client.landscape(item)
     FocusBox(

@@ -781,7 +781,7 @@ fun GenreScreen(
 
     Shell(tab, onTab, onSignOut) { contentModifier ->
         Box(Modifier.fillMaxSize()) {
-            HeroBackdrop(state.focused)
+            HeroBackdrop(state.focused, compact = true)
             when {
                 failed -> Text("Couldn't reach your server.", color = Palette.Accent, fontSize = 14.sp, modifier = Modifier.padding(20.dp))
                 loading -> Text("Loading…", color = Palette.TextMuted, fontSize = 14.sp, modifier = Modifier.padding(20.dp))
@@ -1190,7 +1190,7 @@ fun CollectionScreen(
 
     Shell(Tab.Collections, onTab, onSignOut) { contentModifier ->
         Box(Modifier.fillMaxSize()) {
-            HeroBackdrop(state.focused)
+            HeroBackdrop(state.focused, compact = true)
             if (loading) {
                 Text("Loading…", color = Palette.TextMuted, fontSize = 14.sp, modifier = Modifier.padding(20.dp))
             } else {
