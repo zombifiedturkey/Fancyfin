@@ -157,6 +157,10 @@ internal val ROW_VIEW_H = 270.dp
 internal val VIEW_HEADROOM = 12.dp
 private val POSTER_W = 128.dp
 private val POSTER_H = 192.dp
+/** Blocks look: the row window is taller to fit the stat block under each poster. */
+private val BLOCKS_ROW_H = 330.dp
+private val BLOCKS_POSTER_W = 148.dp
+private val BLOCKS_STAT_H = 54.dp
 
 private val POPULAR_GENRES = listOf(
     "Action", "Comedy", "Drama", "Science Fiction", "Sci-Fi & Fantasy", "Thriller", "Horror", "Animation",
@@ -350,7 +354,7 @@ fun FeatureList(
     CompositionLocalProvider(LocalBringIntoViewSpec provides NoAutoScroll) {
       BoxWithConstraints(modifier.fillMaxSize().onFocusChanged { listFocused = it.hasFocus }) {
         val inGrid = grid != null && focusRow >= sections.size
-        val viewH = ROW_VIEW_H
+        val viewH = if (UiSettings.blocks) BLOCKS_ROW_H else ROW_VIEW_H
         InfoBlock(state.focused, client, Modifier.align(Alignment.TopStart).height((maxHeight - viewH).coerceAtLeast(120.dp)))
         // Only one row is ever on show: moving to another row fades it in place of the last one (no sliding, so
         // nothing gets cut off). Rows that aren't on show are parked out of the way so the remote can't land on them.
@@ -371,7 +375,8 @@ fun FeatureList(
                             inGrid -> if (focusRow == base) { goRow(last); true } else false
                             focusRow == genreIdx && !stripFocused -> false
                             focusRow > 0 -> { goRow(focusRow - 1); true }
-                            else -> true
+                            // Blocks has a menu bar above the first row: let Up reach it.
+                            else -> !UiSettings.blocks
                         }
                         else -> false
                     }
@@ -389,9 +394,9 @@ fun FeatureList(
                 val isGenre = section.genreList.isNotEmpty()
                 val genreName: String = if (isGenre) section.genreList.getOrNull(genreSel) ?: "" else ""
                 val entries = if (isGenre) state.genreEntries[genreName] ?: emptyList() else section.entries
-                Box(Modifier.fillMaxWidth().height(ROW_VIEW_H - VIEW_HEADROOM), contentAlignment = Alignment.BottomStart) {
+                Box(Modifier.fillMaxWidth().height(viewH - VIEW_HEADROOM), contentAlignment = Alignment.BottomStart) {
                 Column {
-                    Row(Modifier.padding(start = 20.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(Modifier.padding(start = if (UiSettings.blocks) 6.dp else 20.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text((if (isGenre) genreName else section.title).caps(), color = Palette.Text, fontSize = if (UiSettings.blocks) 17.sp else 14.sp, fontWeight = if (UiSettings.blocks) FontWeight.ExtraBold else FontWeight.Bold)
                         if (isGenre) {
                             SortPill(
@@ -655,7 +660,7 @@ fun BrowseScreen(
 
     Shell(tab, onTab, onSignOut) { contentModifier ->
         Box(Modifier.fillMaxSize()) {
-            HeroBackdrop(state.focused)
+            HeroBackdrop(state.focused, compact = true)
             when {
                 failed -> Text("Couldn't reach your server.", color = Palette.Accent, fontSize = 14.sp, modifier = Modifier.padding(20.dp))
                 loading -> Text("Loading…", color = Palette.TextMuted, fontSize = 14.sp, modifier = Modifier.padding(20.dp))
@@ -838,8 +843,8 @@ private fun HeroRow(
                 .focusProperties { enter = { requesters[target()] ?: FocusRequester.Default } }
                 .focusGroup(),
             state = listState,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (UiSettings.blocks) 4.dp else 10.dp),
+            contentPadding = PaddingValues(horizontal = if (UiSettings.blocks) 4.dp else 20.dp, vertical = if (UiSettings.blocks) 4.dp else 8.dp),
         ) {
             itemsIndexed(entries) { index, entry ->
                 val requester = remember { FocusRequester() }
@@ -871,6 +876,10 @@ private fun PosterCard(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
+    if (UiSettings.blocks) {
+        BlocksPoster(entry, focusRequester, onFocused, onClick, onLongClick)
+        return
+    }
     var focused by remember { mutableStateOf(false) }
     val grow by animateFloatAsState(if (focused) 1.07f else 1f, label = "posterGrow")
     val shape = RoundedCornerShape(UiSettings.corner.tile.coerceAtMost(10.dp))
@@ -925,6 +934,72 @@ private fun PosterCard(
             ) { Text("✓", color = Color.Black, fontSize = 9.sp, fontWeight = FontWeight.Bold) }
         }
         entry.progress?.let { ProgressLine(it, Modifier.align(Alignment.BottomStart)) }
+    }
+}
+
+/** The Blocks look of a poster: the picture, and a coloured block under it with the percentage or the title. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun BlocksPoster(
+    entry: HeroEntry,
+    focusRequester: FocusRequester,
+    onFocused: () -> Unit,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+) {
+    var focused by remember { mutableStateOf(false) }
+    val tile = if (entry.isMore) Blocks.Tomato else Blocks.Tiles[(entry.key.hashCode() and 0x7fffffff) % Blocks.Tiles.size]
+    val ink = Blocks.onTile(tile)
+    Column(
+        Modifier
+            .width(BLOCKS_POSTER_W)
+            .height(POSTER_H + 4.dp + BLOCKS_STAT_H)
+            .focusRequester(focusRequester)
+            .onFocusChanged {
+                focused = it.isFocused
+                if (it.isFocused) onFocused()
+            }
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .then(if (focused) Modifier.border(2.5.dp, Blocks.Cream) else Modifier),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Box(Modifier.fillMaxWidth().height(POSTER_H).background(Blocks.Soot)) {
+            val picture = entry.poster ?: entry.backdrop
+            if (entry.isMore) {
+                Text("SEE ALL ›", color = Blocks.Cream, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.align(Alignment.BottomStart).padding(10.dp))
+            } else if (picture != null) {
+                AsyncImage(model = picture, contentDescription = entry.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            }
+            if (!entry.isMore && entry.onServer == null) {
+                Text(
+                    "NOT OWNED", color = Blocks.Warn, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                    modifier = Modifier.align(Alignment.TopStart).background(Blocks.Ground).padding(horizontal = 6.dp, vertical = 2.dp),
+                )
+            } else if (entry.onServer?.played == true) {
+                Text(
+                    "WATCHED", color = Blocks.Ember, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                    modifier = Modifier.align(Alignment.TopStart).background(Blocks.Cream).padding(horizontal = 6.dp, vertical = 2.dp),
+                )
+            }
+        }
+        Box(Modifier.fillMaxWidth().height(BLOCKS_STAT_H).background(tile).padding(horizontal = 8.dp), contentAlignment = Alignment.CenterStart) {
+            val p = entry.progress
+            if (p != null) {
+                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("${(p * 100).toInt()}%", color = ink, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                    Text((entry.subtitle ?: entry.title).uppercase(), color = ink, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(bottom = 3.dp))
+                }
+                Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(4.dp).background(Blocks.Ember)) {
+                    Box(Modifier.fillMaxHeight().fillMaxWidth(p).background(Blocks.Cream))
+                }
+            } else {
+                Column {
+                    Text(entry.title.uppercase(), color = ink, fontSize = 14.sp, lineHeight = 14.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    val sub = entry.subtitle ?: entry.year?.toString()
+                    if (sub != null) Text(sub.uppercase(), color = ink, fontSize = 10.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
     }
 }
 

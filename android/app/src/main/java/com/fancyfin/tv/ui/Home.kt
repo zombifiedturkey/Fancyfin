@@ -82,10 +82,10 @@ fun rememberAmbient(url: String?): Color {
 
 /** The full-screen picture of whatever you're on, washed with its own colour from the left. */
 @Composable
-fun HeroBackdrop(entry: HeroEntry?) = HeroBackdropUrl(entry?.backdrop ?: entry?.poster)
+fun HeroBackdrop(entry: HeroEntry?, compact: Boolean = false) = HeroBackdropUrl(entry?.backdrop ?: entry?.poster, compact)
 
 @Composable
-fun HeroBackdropUrl(url: String?) {
+fun HeroBackdropUrl(url: String?, compact: Boolean = false) {
     // This page is all about the big picture, so it shows whatever the Settings background choice is.
     if (url == null) {
         Backdrop(null)
@@ -95,7 +95,7 @@ fun HeroBackdropUrl(url: String?) {
     if (UiSettings.blocks) {
         // A hard-edged picture block top right, the rest flat ground.
         Box(Modifier.fillMaxSize().background(Blocks.Ground)) {
-            Box(Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 4.dp).fillMaxWidth(0.42f).fillMaxHeight(0.5f).background(Blocks.Soot)) {
+            Box(Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 4.dp).fillMaxWidth(if (compact) 0.40f else 0.42f).fillMaxHeight(if (compact) 0.30f else 0.5f).background(Blocks.Soot)) {
                 Crossfade(targetState = url, label = "hero") { target ->
                     AsyncImage(model = target, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                 }
@@ -132,12 +132,50 @@ fun HeroBackdropUrl(url: String?) {
     }
 }
 
+/** The Blocks look of the title block: one ocean-blue block with the name, a row of small facts and the description. */
+@Composable
+private fun BlocksInfo(entry: HeroEntry?, modifier: Modifier) {
+    if (entry == null || entry.isMore) return
+    val server = entry.onServer
+    Box(modifier.fillMaxWidth(0.59f).padding(start = 4.dp, top = 4.dp, bottom = 4.dp).background(Blocks.Ocean).padding(horizontal = 18.dp, vertical = 12.dp)) {
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
+            Text(
+                (entry.subtitle ?: server?.tagline ?: if (server == null) "Not on your server" else "").uppercase(),
+                color = Blocks.Ice, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            Text(entry.title.uppercase(), color = Blocks.Cream, fontSize = 38.sp, lineHeight = 36.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                val chips = listOfNotNull(
+                    entry.year?.toString(),
+                    server?.officialRating,
+                    server?.runtimeMinutes?.let { runtimeLabel(it) },
+                    entry.genres.firstOrNull(),
+                )
+                chips.forEach {
+                    Text(it.uppercase(), color = Blocks.Cream, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.background(Blocks.Charcoal).padding(horizontal = 7.dp, vertical = 2.dp))
+                }
+                entry.rating?.let {
+                    Text("★ " + "%.1f".format(it), color = Blocks.Ink, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.background(Blocks.Paper).padding(horizontal = 7.dp, vertical = 2.dp))
+                }
+                if (server == null) {
+                    Text((entry.status ?: "Not on your server").uppercase(), color = Blocks.Warn, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.background(Blocks.Ground).padding(horizontal = 7.dp, vertical = 2.dp))
+                }
+            }
+            Text(entry.overview ?: "", color = Blocks.Ice, fontSize = 12.sp, lineHeight = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
 private fun runtimeLabel(minutes: Int): String? =
     if (minutes <= 0) null else if (minutes >= 60) "${minutes / 60}h ${minutes % 60}m" else "${minutes}m"
 
 /** The title block above the rows: logo or name, a line of facts, and the description. */
 @Composable
 fun InfoBlock(entry: HeroEntry?, client: JellyfinClient, modifier: Modifier = Modifier) {
+    if (UiSettings.blocks) {
+        BlocksInfo(entry, modifier)
+        return
+    }
     Column(
         modifier.fillMaxWidth().padding(start = 20.dp, end = 60.dp, bottom = 10.dp),
         verticalArrangement = Arrangement.Bottom,

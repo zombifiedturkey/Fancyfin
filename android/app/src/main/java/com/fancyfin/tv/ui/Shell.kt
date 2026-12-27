@@ -183,10 +183,9 @@ fun ClockPill(modifier: Modifier = Modifier) {
         java.text.SimpleDateFormat("h:mm a", java.util.Locale.getDefault()).format(java.util.Date(now))
     }
     if (UiSettings.blocks) {
-        Text(
-            text.uppercase(), color = Blocks.Ember, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold,
-            modifier = modifier.background(Blocks.Tomato).padding(horizontal = 12.dp, vertical = 3.dp),
-        )
+        Box(modifier.background(Blocks.Paper), contentAlignment = Alignment.Center) {
+            Text(text.uppercase(), color = Blocks.Ink, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+        }
         return
     }
     Text(
@@ -242,9 +241,17 @@ fun Shell(
             }
         },
     ) {
-        content(Modifier.focusRequester(contentFocus).focusGroup())
-
-        ClockPill(Modifier.align(Alignment.TopEnd).padding(top = 14.dp, end = 20.dp))
+        if (UiSettings.blocks) {
+            Column(Modifier.fillMaxSize()) {
+                TopBar(current, onTab)
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    content(Modifier.focusRequester(contentFocus).focusGroup())
+                }
+            }
+        } else {
+            content(Modifier.focusRequester(contentFocus).focusGroup())
+            ClockPill(Modifier.align(Alignment.TopEnd).padding(top = 14.dp, end = 20.dp))
+        }
 
         // Dim what's behind the menu so the text in it stays easy to read.
         AnimatedVisibility(visible = open, enter = fadeIn(), exit = fadeOut()) {
@@ -350,6 +357,32 @@ fun Shell(
         }
 
         editing?.let { EditMenu(it) { editing = null } }
+    }
+}
+
+/** The Blocks menu bar across the top: the Fancyfin block, one block per page, and the clock. */
+@Composable
+private fun TopBar(current: Tab, onTab: (Tab) -> Unit) {
+    val tabs = Pins.tabOrder.toList().filter { it != Tab.Settings } + Tab.Settings
+    Row(Modifier.fillMaxWidth().height(54.dp).padding(start = 4.dp, end = 4.dp, top = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Box(Modifier.width(150.dp).fillMaxHeight().background(Blocks.Tomato), contentAlignment = Alignment.CenterStart) {
+            Text("FANCYFIN", color = Blocks.Ember, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, modifier = Modifier.padding(start = 14.dp))
+        }
+        tabs.forEach { tab ->
+            FocusBox(
+                onClick = { onTab(tab) },
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                shape = RoundedCornerShape(0.dp),
+                focusedScale = 1f,
+                edge = false,
+            ) {
+                val on = tab == current
+                Box(Modifier.fillMaxSize().background(if (on) Blocks.Cream else Blocks.Charcoal), contentAlignment = Alignment.Center) {
+                    Text(tab.label.uppercase(), color = if (on) Blocks.Ember else Blocks.Cream, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                }
+            }
+        }
+        ClockPill(Modifier.width(110.dp).fillMaxHeight())
     }
 }
 
