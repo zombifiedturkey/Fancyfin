@@ -370,14 +370,18 @@ fun TitleScreen(
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // The movie's picture fills the screen, washed with the background colour.
-        HeroBackdropUrl(hero, compact = true, topInset = if (UiSettings.blocks) 54.dp else 0.dp)
+        if (UiSettings.blocks) Box(Modifier.fillMaxSize().background(Blocks.Ground)) else HeroBackdropUrl(hero)
         if (UiSettings.blocks) {
             Row(Modifier.align(Alignment.TopStart).fillMaxWidth().height(54.dp).padding(start = 4.dp, end = 4.dp, top = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Box(Modifier.width(96.dp).fillMaxHeight().background(Blocks.Charcoal), contentAlignment = Alignment.Center) {
                     Text("‹ BACK", color = Blocks.Cream, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
                 }
-                Box(Modifier.weight(1f).fillMaxHeight().background(Blocks.Tomato), contentAlignment = Alignment.CenterStart) {
-                    Text(title.caps(), color = Blocks.Ember, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 14.dp))
+                Row(Modifier.weight(1f).fillMaxHeight().background(Blocks.Tomato).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(title.caps(), color = Blocks.Ember, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    Text(
+                        listOfNotNull(if (kind == "movie") "Movie" else "TV series", genres.firstOrNull()).joinToString(" · ").caps() + "\n" + (year?.toString() ?: ""),
+                        color = Blocks.Ember, fontSize = 12.sp, lineHeight = 13.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.End,
+                    )
                 }
                 ClockPill(Modifier.width(110.dp).fillMaxHeight())
             }
@@ -388,22 +392,7 @@ fun TitleScreen(
         CompositionLocalProvider(LocalBringIntoViewSpec provides NoAutoScroll) {
             // Same spot and sizes as the browse pages' info block.
             if (UiSettings.blocks) {
-                Box(Modifier.align(Alignment.TopStart).fillMaxWidth(0.59f).height((maxHeight - ROW_VIEW_H).coerceAtLeast(120.dp)).padding(start = 4.dp, top = 58.dp, bottom = 4.dp).background(Blocks.Ocean).padding(horizontal = 18.dp, vertical = 10.dp)) {
-                    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
-                        Text((tagline ?: "").caps(), color = Blocks.Ice, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            val chips = listOfNotNull(
-                                ep?.let { airDateText(it.premiere) } ?: year?.toString(),
-                                shown?.officialRating,
-                                runtimeText(minutes),
-                                genres.firstOrNull(),
-                            )
-                            chips.forEach { Text(it.caps(), color = Blocks.Cream, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.background(Blocks.Charcoal).padding(horizontal = 7.dp, vertical = 2.dp)) }
-                            rating?.let { Text("★ " + "%.1f".format(it), color = Blocks.Ink, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.background(Blocks.Paper).padding(horizontal = 7.dp, vertical = 2.dp)) }
-                        }
-                        Text(overview ?: "", color = Blocks.Ice, fontSize = 12.sp, lineHeight = 14.sp, maxLines = 4, overflow = TextOverflow.Ellipsis)
-                    }
-                }
+                // The Blocks page is laid out as one column below.
             } else Column(
                 Modifier.align(Alignment.TopStart).fillMaxWidth().height((maxHeight - ROW_VIEW_H).coerceAtLeast(120.dp)).padding(start = 20.dp, end = 60.dp, bottom = 10.dp),
                 verticalArrangement = Arrangement.Bottom,
@@ -433,7 +422,7 @@ fun TitleScreen(
             }
 
             Column(
-                Modifier.align(Alignment.BottomStart).fillMaxWidth().height(ROW_VIEW_H)
+                (if (UiSettings.blocks) Modifier.align(Alignment.TopStart).fillMaxSize().padding(top = 58.dp) else Modifier.align(Alignment.BottomStart).fillMaxWidth().height(ROW_VIEW_H))
                     .onPreviewKeyEvent { ev ->
                         if (ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                         val last = keys.size - 1
@@ -455,8 +444,73 @@ fun TitleScreen(
                     },
             ) {
                 // Buttons on the left; on the right, how it will look and sound (or when it's out).
-                Box(Modifier.padding(top = 12.dp, bottom = 8.dp).onFocusChanged { if (it.hasFocus) row = -1 }) {
-                    Row(
+                Box(Modifier.padding(top = if (UiSettings.blocks) 4.dp else 12.dp, bottom = if (UiSettings.blocks) 4.dp else 8.dp).onFocusChanged { if (it.hasFocus) row = -1 }) {
+                    if (UiSettings.blocks) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            var firstSet = false
+                            fun lead2(): Modifier = if (!firstSet) { firstSet = true; Modifier.focusRequester(first) } else Modifier
+                            if (target != null) {
+                                BlockBtn(
+                                    label = (if (resuming) "Resume" else "Play") + (target.episodeLabel?.let { " $it" } ?: ""),
+                                    solid = true, icon = Icons.Filled.PlayArrow,
+                                    modifier = Modifier.weight(3f).then(lead2()),
+                                    onClick = { onPlay(target) },
+                                )
+                            }
+                            val addId2 = tmdbId
+                            if (ref.server == null && addId2 != null) {
+                                val app2 = if (kind == "movie") "Radarr" else "Sonarr"
+                                BlockBtn(
+                                    label = when (arrState) {
+                                        "in" -> "In $app2 ✓"
+                                        "adding" -> "Adding…"
+                                        "added" -> "Added to $app2 ✓"
+                                        else -> "Add to $app2"
+                                    },
+                                    solid = arrState == null,
+                                    modifier = Modifier.weight(3f).then(lead2()),
+                                    onClick = {
+                                        if (arrState == null) {
+                                            val saved = UiSettings.savedArr(kind)
+                                            if (UiSettings.askArr || saved == null) arrDialog = true
+                                            else startAdd(addId2, saved.first, saved.second, null)
+                                        }
+                                    },
+                                )
+                            }
+                            if (shown != null) {
+                                BlockBtn(
+                                    label = if (shown.played) "Watched ✓" else "Mark watched",
+                                    on = shown.played,
+                                    modifier = Modifier.weight(2f).then(lead2()),
+                                    onClick = {
+                                        val next = !shown.played
+                                        scope.launch {
+                                            try {
+                                                client.setPlayed(shown.id, next)
+                                                item = client.item(shown.id, shown.duplicateIds)
+                                            } catch (e: Exception) { /* leave the button as it was */ }
+                                        }
+                                    },
+                                )
+                                BlockBtn(
+                                    label = if (shown.favorite) "Favorite ★" else "Favorite",
+                                    on = shown.favorite,
+                                    modifier = Modifier.weight(2f),
+                                    onClick = {
+                                        val next = !shown.favorite
+                                        scope.launch {
+                                            try {
+                                                client.setFavorite(shown.id, next)
+                                                item = client.item(shown.id, shown.duplicateIds)
+                                            } catch (e: Exception) { /* leave the button as it was */ }
+                                        }
+                                    },
+                                )
+                                if (UiSettings.advanced) BlockBtn(label = "Manage", modifier = Modifier.weight(2f), onClick = { onEdit(shown) })
+                            }
+                        }
+                    } else Row(
                         Modifier.fillMaxWidth().padding(start = 20.dp, end = 24.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -557,6 +611,33 @@ fun TitleScreen(
                         }
                     }
                 }
+                if (UiSettings.blocks) {
+                    Row(Modifier.fillMaxWidth().height(108.dp).padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Column(Modifier.weight(1f).fillMaxHeight().background(Blocks.Ocean).padding(horizontal = 14.dp, vertical = 9.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                            val kicker = listOfNotNull(
+                                tagline?.takeIf { it.isNotBlank() },
+                                if (ref.server == null) "Not on your server" else best?.let { it.resolution + if (it.codec.isNotEmpty()) " (${it.codec})" else "" },
+                                if (ref.server == null) status else null,
+                                arrNote,
+                            ).joinToString(" · ")
+                            Text(kicker.caps(), color = Blocks.Ice, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(overview ?: "", color = Blocks.Cream, fontSize = 13.sp, lineHeight = 15.sp, maxLines = 4, overflow = TextOverflow.Ellipsis)
+                        }
+                        StatBlock("Rating", rating?.let { "%.1f".format(it) } ?: "–", Blocks.Teal, Blocks.Mist, Blocks.Cream, 44)
+                        StatBlock("Rated", shown?.officialRating ?: "–", Blocks.Charcoal, Blocks.Sand, Blocks.Cream, 30)
+                        if (kind == "tv" && episodes.isNotEmpty()) {
+                            StatBlock(season?.name ?: "Season", "${episodes.count { it.played }}/${episodes.size}", Blocks.Paper, Blocks.Ink, Blocks.Ink, 44)
+                        } else {
+                            StatBlock("Runtime", runtimeText(minutes) ?: "–", Blocks.Paper, Blocks.Ink, Blocks.Ink, 30)
+                        }
+                        if (kind == "movie") {
+                            Box(Modifier.width(190.dp).fillMaxHeight().background(Blocks.Soot)) {
+                                hero?.let { AsyncImage(model = it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(4.dp))
+                }
                 Box(Modifier.fillMaxWidth().weight(1f).clipToBounds()) {
                     keys.forEachIndexed { si, key ->
                         val current = si == rowShown
@@ -569,22 +650,22 @@ fun TitleScreen(
                         ) {
                             when (key) {
                                 "eps" -> Column {
-                                    HRow(defaultSpec, spacing = 8.dp, vertical = 0.dp, modifier = Modifier.onFocusChanged { pillFocused = it.hasFocus }) {
-                                        items(seasons) { s -> GlassButton(s.name, onClick = { season = s; mem.seasonId = s.id; mem.episodeId = null; mem.openEpisodeId = null }, primary = s.id == season?.id, small = true, modifier = if (s.id == season?.id) Modifier.focusRequester(pillsReq) else Modifier) }
+                                    HRow(defaultSpec, spacing = if (UiSettings.blocks) 4.dp else 8.dp, vertical = 0.dp, pad = if (UiSettings.blocks) 4.dp else 20.dp, modifier = Modifier.onFocusChanged { pillFocused = it.hasFocus }) {
+                                        items(seasons) { s -> if (UiSettings.blocks) BlocksSeason(s.name, s.id == season?.id, { season = s; mem.seasonId = s.id; mem.episodeId = null; mem.openEpisodeId = null }, if (s.id == season?.id) Modifier.focusRequester(pillsReq) else Modifier) else GlassButton(s.name, onClick = { season = s; mem.seasonId = s.id; mem.episodeId = null; mem.openEpisodeId = null }, primary = s.id == season?.id, small = true, modifier = if (s.id == season?.id) Modifier.focusRequester(pillsReq) else Modifier) }
                                     }
-                                    HRow(defaultSpec, vertical = 8.dp, modifier = Modifier.focusRequester(episodesReq), state = episodesState) {
+                                    HRow(defaultSpec, spacing = if (UiSettings.blocks) 4.dp else 12.dp, vertical = if (UiSettings.blocks) 4.dp else 8.dp, pad = if (UiSettings.blocks) 4.dp else 20.dp, modifier = Modifier.focusRequester(episodesReq), state = episodesState) {
                                         itemsIndexed(episodes) { epIdx, ep ->
                                             if (UiSettings.blocks) {
-                                                Column(Modifier.width(200.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                                    ItemCard(ep, client, 200.dp, 112.dp, true, onClick = { onPlay(ep) }, onFocused = { focusedEp = ep; mem.episodeId = ep.id })
+                                                Column(Modifier.width(150.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                    ItemCard(ep, client, 150.dp, 132.dp, true, onClick = { onPlay(ep) }, onFocused = { focusedEp = ep; mem.episodeId = ep.id })
                                                     val tile = if (ep.played) Blocks.Charcoal else Blocks.Tiles[epIdx % Blocks.Tiles.size]
                                                     val ink = if (ep.played) Blocks.Cream else Blocks.onTile(tile)
-                                                    Row(Modifier.fillMaxWidth().height(50.dp).background(tile).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                        Text((ep.indexNumber?.toString() ?: "–"), color = ink, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-                                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-                                                            Text(ep.name.caps(), color = ink, fontSize = 11.sp, lineHeight = 12.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                                    Column(Modifier.fillMaxWidth().height(96.dp).background(tile).padding(horizontal = 9.dp, vertical = 6.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                                                        Text(ep.indexNumber?.let { "%02d".format(it) } ?: "–", color = ink, fontSize = 34.sp, lineHeight = 32.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                                                        Column {
+                                                            Text(ep.name.caps(), color = ink, fontSize = 14.sp, lineHeight = 14.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                                             val sub = listOfNotNull(runtimeText(ep.runtimeMinutes), if (ep.played) "Watched" else null).joinToString(" · ")
-                                                            if (sub.isNotEmpty()) Text(sub.caps(), color = ink.copy(alpha = 0.75f), fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                                            if (sub.isNotEmpty()) Text(sub.caps(), color = ink.copy(alpha = 0.75f), fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                                                         }
                                                     }
                                                 }
@@ -710,6 +791,37 @@ fun TitleScreen(
     }
 }
 
+/** A big flat button for the Blocks title page. */
+@Composable
+private fun BlockBtn(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, solid: Boolean = false, on: Boolean = false, icon: androidx.compose.ui.graphics.vector.ImageVector? = null) {
+    FocusBox(onClick = onClick, modifier = modifier.height(44.dp), shape = RoundedCornerShape(0.dp), focusedScale = 1f, edge = false) {
+        val lit = solid || on
+        Row(Modifier.fillMaxSize().background(if (lit) Blocks.Cream else Blocks.Charcoal), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+            if (icon != null) androidx.compose.material3.Icon(icon, null, tint = if (lit) Blocks.Ember else Blocks.Cream, modifier = Modifier.size(20.dp))
+            Text(label.caps(), color = if (lit) Blocks.Ember else Blocks.Cream, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, modifier = Modifier.padding(start = if (icon != null) 6.dp else 0.dp))
+        }
+    }
+}
+
+/** A season tab for the Blocks title page. */
+@Composable
+private fun BlocksSeason(name: String, on: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    FocusBox(onClick = onClick, modifier = modifier.width(112.dp).height(32.dp), shape = RoundedCornerShape(0.dp), focusedScale = 1f, edge = false) {
+        Box(Modifier.fillMaxSize().background(if (on) Blocks.Cream else Blocks.Charcoal), contentAlignment = Alignment.Center) {
+            Text(name.caps(), color = if (on) Blocks.Ember else Blocks.Cream, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+        }
+    }
+}
+
+/** A small square with a label on top and one big value, like Rating or Season. */
+@Composable
+private fun StatBlock(label: String, value: String, bg: Color, labelColor: Color, valueColor: Color, size: Int) {
+    Column(Modifier.width(112.dp).fillMaxHeight().background(bg).padding(10.dp), verticalArrangement = Arrangement.SpaceBetween) {
+        Text(label.caps(), color = labelColor, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(value.caps(), color = valueColor, fontSize = size.sp, lineHeight = size.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+    }
+}
+
 @Composable
 private fun InfoPill(text: String, accent: Boolean = false) {
     Text(
@@ -749,6 +861,7 @@ private fun HRow(
     spec: BringIntoViewSpec,
     spacing: Dp = 12.dp,
     vertical: Dp = 4.dp,
+    pad: Dp = 20.dp,
     modifier: Modifier = Modifier,
     state: androidx.compose.foundation.lazy.LazyListState = rememberLazyListState(),
     content: LazyListScope.() -> Unit,
@@ -758,7 +871,7 @@ private fun HRow(
             state = state,
             modifier = modifier,
             horizontalArrangement = Arrangement.spacedBy(spacing),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = vertical),
+            contentPadding = PaddingValues(horizontal = pad, vertical = vertical),
             content = content,
         )
     }
