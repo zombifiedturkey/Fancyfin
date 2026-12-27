@@ -95,7 +95,7 @@ fun HeroBackdropUrl(url: String?) {
     if (UiSettings.blocks) {
         // A hard-edged picture block top right, the rest flat ground.
         Box(Modifier.fillMaxSize().background(Blocks.Ground)) {
-            Box(Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 4.dp).fillMaxWidth(0.45f).fillMaxHeight(0.72f).background(Blocks.Soot)) {
+            Box(Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 4.dp).fillMaxWidth(0.42f).fillMaxHeight(0.5f).background(Blocks.Soot)) {
                 Crossfade(targetState = url, label = "hero") { target ->
                     AsyncImage(model = target, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                 }
