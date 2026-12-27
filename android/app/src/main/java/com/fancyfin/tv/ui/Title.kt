@@ -371,6 +371,8 @@ fun TitleScreen(
     val best = versions.maxWithOrNull(compareBy<MediaVersion>({ resolutionHeight(it) }, { rangeRank(it) }, { it.sizeBytes }))
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
+        val screenW = maxWidth
+        val screenH = maxHeight
         // The movie's picture fills the screen, washed with the background colour.
         if (UiSettings.blocks) Box(Modifier.fillMaxSize().background(Blocks.Ground)) else HeroBackdropUrl(hero)
         if (UiSettings.blocks) {
@@ -716,7 +718,7 @@ fun TitleScreen(
                                 }
                                 "cast" -> Column(Modifier.focusRequester(sectionReq[si])) {
                                     if (!UiSettings.blocks) SectionTitle("Cast & Crew")
-                            if (UiSettings.blocks) BlocksCast(defaultSpec, t?.cast ?: emptyList(), onPerson, (maxWidth - 20.dp) / 4, maxHeight - 330.dp - 4.dp - 38.dp) else HRow(defaultSpec, spacing = 14.dp) {
+                            if (UiSettings.blocks) BlocksCast(defaultSpec, t?.cast ?: emptyList(), onPerson, (screenW - 20.dp) / 4, screenH - 330.dp - 4.dp - 38.dp) else HRow(defaultSpec, spacing = 14.dp) {
                                 items(t?.cast ?: emptyList()) { p ->
                                     Column(Modifier.width(92.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                         FocusBox(
