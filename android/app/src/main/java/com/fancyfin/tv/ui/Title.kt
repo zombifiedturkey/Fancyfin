@@ -733,6 +733,17 @@ fun TitleScreen(
                                 "franchise" -> {
                                     val position = franchise.indexOfFirst { it.tmdbId == tmdbId }
                                     Column(Modifier.focusRequester(sectionReq[si])) {
+                                        if (UiSettings.blocks) {
+                                            BlocksRowTitle((t?.collectionName ?: "Franchise") + if (position >= 0) "  ·  This is part ${position + 1} of ${franchise.size}" else "")
+                                            Spacer(Modifier.height(4.dp))
+                                            BlocksTileRow(defaultSpec, franchise.size, screenH - 330.dp - 36.dp, screenW, 10, 1.5f) { i, w, ph, sh ->
+                                                val part = franchise[i]
+                                                val here = index["movie:${part.tmdbId}"]
+                                                BlocksPosterTile(
+                                                    part.poster, part.title, part.year?.toString() ?: "", here != null, part.tmdbId == tmdbId, i, w, ph, sh,
+                                                ) { if (part.tmdbId != tmdbId) onOpen(TitleRef("movie", part.tmdbId, here, part.title, part.backdrop, part.poster)) }
+                                            }
+                                        } else {
                                         SectionTitle(
                                             (t?.collectionName ?: "Franchise") + if (position >= 0) "   ·   This is part ${position + 1} of ${franchise.size}" else "",
                                         )
@@ -748,9 +759,27 @@ fun TitleScreen(
                                     )
                                 }
                             }
+                                        }
                                     }
                                 }
                                 "more" -> Column(Modifier.focusRequester(sectionReq[si])) {
+                                    if (UiSettings.blocks) {
+                                        BlocksRowTitle("More like this")
+                                        Spacer(Modifier.height(4.dp))
+                                        val useTmdb = moreTmdb.isNotEmpty()
+                                        BlocksTileRow(defaultSpec, if (useTmdb) moreTmdb.size else serverSimilar.size, screenH - 330.dp - 36.dp, screenW, 10, 1.5f) { i, w, ph, sh ->
+                                            if (useTmdb) {
+                                                val d = moreTmdb[i]
+                                                val here = index["${d.kind}:${d.tmdbId}"]
+                                                BlocksPosterTile(d.poster, d.title, d.year?.toString() ?: "", here != null, false, i, w, ph, sh) {
+                                                    onOpen(TitleRef(d.kind, d.tmdbId, here, d.title, d.backdrop, d.poster))
+                                                }
+                                            } else {
+                                                val sim = serverSimilar[i]
+                                                ItemCard(sim, client, w, ph, false, blockH = sh, onClick = { onOpen(TitleRef.of(sim)) })
+                                            }
+                                        }
+                                    } else {
                                     SectionTitle("More like this")
                             HRow(defaultSpec) {
                                 if (moreTmdb.isNotEmpty()) {
@@ -765,8 +794,33 @@ fun TitleScreen(
                                     items(serverSimilar) { sim -> ItemCard(sim, client, 100.dp, 150.dp, false, onClick = { onOpen(TitleRef.of(sim)) }) }
                                 }
                             }
+                                    }
                                 }
                                 "extras" -> Column(Modifier.focusRequester(sectionReq[si])) {
+                                    if (UiSettings.blocks) {
+                                        BlocksRowTitle("Trailers and extras")
+                                        Spacer(Modifier.height(4.dp))
+                                        BlocksTileRow(defaultSpec, extras.size, screenH - 330.dp - 36.dp, screenW, 5, 9f / 16f) { i, w, th, bh ->
+                                            val v = extras[i]
+                                            val tile = Blocks.Tiles[i % Blocks.Tiles.size]
+                                            val ink = Blocks.onTile(tile)
+                                            Column(Modifier.width(w), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                FocusBox(onClick = { onTrailer(listOf(v.key)) }, modifier = Modifier.width(w).height(th), shape = RoundedCornerShape(0.dp), focusedScale = 1f, edge = false) { _ ->
+                                                    Box(Modifier.fillMaxSize().background(Blocks.Soot)) {
+                                                        AsyncImage(
+                                                            model = "https://i.ytimg.com/vi/${v.key}/mqdefault.jpg", contentDescription = v.name,
+                                                            contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
+                                                        )
+                                                        Text("▶", color = Blocks.Cream, fontSize = 22.sp, modifier = Modifier.align(Alignment.Center))
+                                                    }
+                                                }
+                                                Column(Modifier.fillMaxWidth().height(bh).background(tile).padding(horizontal = 6.dp, vertical = 4.dp), verticalArrangement = Arrangement.Center) {
+                                                    Text(v.type.caps(), color = ink.copy(alpha = 0.75f), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                                                    Text(v.name.caps(), color = ink, fontSize = 13.sp, lineHeight = 14.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                                }
+                                            }
+                                        }
+                                    } else {
                                     SectionTitle("Trailers and extras")
                             HRow(defaultSpec) {
                                 items(extras) { v ->
@@ -785,6 +839,7 @@ fun TitleScreen(
                                     }
                                 }
                             }
+                                    }
                                 }
                             }
                         }
@@ -863,6 +918,61 @@ private fun BlocksCast(spec: androidx.compose.foundation.gestures.BringIntoViewS
             itemsIndexed(List(slots - cast.size) { it }) { k, _ ->
                 Box(Modifier.width(tileW).height(photoH + 38.dp).background(Blocks.Tiles[(cast.size + k) % Blocks.Tiles.size]))
             }
+        }
+    }
+}
+
+/** A full-width charcoal title block above a row. */
+@Composable
+private fun BlocksRowTitle(text: String) {
+    Text(
+        text.caps(), color = Blocks.Cream, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.padding(horizontal = 4.dp).fillMaxWidth().height(28.dp).background(Blocks.Charcoal).padding(horizontal = 10.dp).wrapContentHeight(Alignment.CenterVertically),
+    )
+}
+
+/** A row of [n] equal tiles that exactly fills the width; coloured blocks fill any slots left over. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun BlocksTileRow(
+    spec: androidx.compose.foundation.gestures.BringIntoViewSpec,
+    count: Int, avail: Dp, screenW: Dp, n: Int, ratio: Float,
+    item: @Composable (Int, Dp, Dp, Dp) -> Unit,
+) {
+    val w = (screenW - 8.dp - 4.dp * (n - 1)) / n
+    val picH = w * ratio
+    val blockH = (avail - 4.dp - picH).coerceAtLeast(24.dp)
+    HRow(spec, spacing = 4.dp, vertical = 0.dp, pad = 4.dp) {
+        items(count) { i -> item(i, w, picH, blockH) }
+        if (count < n) {
+            items(n - count) { k ->
+                Box(Modifier.width(w).height(picH + 4.dp + blockH).background(Blocks.Tiles[(count + k) % Blocks.Tiles.size]))
+            }
+        }
+    }
+}
+
+/** A poster with a coloured name block under it. The one you're on is cream; titles you don't own are charcoal. */
+@Composable
+private fun BlocksPosterTile(
+    url: String?, title: String, sub: String, onServer: Boolean, current: Boolean, index: Int,
+    w: Dp, posterH: Dp, statH: Dp, onClick: () -> Unit,
+) {
+    val tile = if (current) Blocks.Cream else if (!onServer) Blocks.Charcoal else Blocks.Tiles[index % Blocks.Tiles.size]
+    val ink = if (current) Blocks.Ember else if (!onServer) Blocks.Cream else Blocks.onTile(tile)
+    Column(Modifier.width(w), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        FocusBox(onClick = onClick, modifier = Modifier.width(w).height(posterH), shape = RoundedCornerShape(0.dp), focusedScale = 1f, edge = false) { _ ->
+            Box(Modifier.fillMaxSize().background(Blocks.Soot)) {
+                if (url != null) AsyncImage(model = url, contentDescription = title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            }
+        }
+        Column(Modifier.fillMaxWidth().height(statH).background(tile).padding(horizontal = 5.dp, vertical = 2.dp), verticalArrangement = Arrangement.Center) {
+            Text(title.caps(), color = ink, fontSize = 11.sp, lineHeight = 12.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                if (onServer) sub else "Not on server".caps(),
+                color = if (onServer) ink.copy(alpha = 0.75f) else Blocks.Warn,
+                fontSize = 9.sp, lineHeight = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+            )
         }
     }
 }
