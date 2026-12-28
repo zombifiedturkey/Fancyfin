@@ -2,6 +2,8 @@ import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models/base
 import { formatDate } from "../lib/dates";
 import { episodeLabel, formatRuntime, ticksToMinutes } from "../lib/format";
 import { mediaFacts, namesOfType } from "../lib/item-info";
+import { tileColor } from "./blocks";
+import { SectionTitle } from "./TitleHero";
 
 /** The short facts about a title: episode number, year, rating, length. */
 export function factsFor(item: BaseItemDto): string[] {
@@ -44,17 +46,24 @@ export function ItemDetails({ item }: { item: BaseItemDto }) {
 
 	if (entries.length === 0) return null;
 	return (
-		<section className="content-column mt-10" aria-label="Details">
-			<h2 className="text-xl font-semibold tracking-tight">Details</h2>
-			<dl className="mt-5 grid max-w-4xl gap-x-8 gap-y-5 sm:grid-cols-2">
-				{entries.map((entry) => (
-					<div key={entry.label}>
-						<dt className="text-xs font-medium uppercase tracking-wider text-ink-faint">
-							{entry.label}
-						</dt>
-						<dd className="mt-1 text-sm">{entry.value}</dd>
-					</div>
-				))}
+		<section aria-label="Details" className="mt-1">
+			<SectionTitle>Details</SectionTitle>
+			<dl className="mt-1 grid gap-1 px-1 sm:grid-cols-2 lg:grid-cols-4">
+				{entries.map((entry, i) => {
+					const color = tileColor(i);
+					return (
+						<div key={entry.label} className={`px-3 py-2 ${color.bg}`}>
+							<dt className={`text-lg font-bold ${color.sub}`}>
+								{entry.label}
+							</dt>
+							<dd
+								className={`text-xl font-extrabold leading-tight ${color.fg}`}
+							>
+								{entry.value}
+							</dd>
+						</div>
+					);
+				})}
 			</dl>
 		</section>
 	);

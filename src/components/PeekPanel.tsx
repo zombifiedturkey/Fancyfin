@@ -1,20 +1,19 @@
 import { Link, Navigate, useSearch } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect } from "react";
-import { hueFor } from "../lib/hue";
-import { backdropImage, imageUrl, logoImage, posterImage } from "../lib/images";
+import { backdropImage } from "../lib/images";
 import { castOf } from "../lib/item-info";
 import { useItem, useSimilarItems } from "../lib/item-queries";
 import { usePeek } from "../lib/peek";
 import { useMotionReduced } from "../lib/settings";
 import { parseTmdbPeekId } from "../lib/tmdb-detail";
 import { EpisodeList } from "./EpisodeList";
-import { FadeImage } from "./FadeImage";
 import { ItemActions } from "./ItemActions";
 import { factsFor, ItemDetails } from "./ItemDetails";
 import { MediaShelf } from "./MediaShelf";
-import { chip, PanelSkeleton, Score } from "./PeekParts";
+import { PanelSkeleton } from "./PeekParts";
 import { PeopleShelf } from "./PeopleShelf";
+import { TitleHero } from "./TitleHero";
 import { TmdbPeekContent } from "./TmdbPeekContent";
 
 function PanelContent({ itemId }: { itemId: string }) {
@@ -30,7 +29,7 @@ function PanelContent({ itemId }: { itemId: string }) {
 	const data = item.data;
 	if (!data) {
 		return (
-			<p className="page-gutter pt-40 text-ink-muted">
+			<p className="m-1 bg-charcoal p-3 text-xl font-bold text-ink-muted">
 				We couldn't find that title.
 			</p>
 		);
@@ -55,146 +54,69 @@ function PanelContent({ itemId }: { itemId: string }) {
 
 	const isEpisode = data.Type === "Episode";
 	const backdrop = backdropImage(data, 1600);
-	const logo = isEpisode ? undefined : logoImage(data, 640);
-	const poster =
-		isEpisode && data.SeriesId && data.SeriesPrimaryImageTag
-			? imageUrl(data.SeriesId, "Primary", {
-					tag: data.SeriesPrimaryImageTag,
-					maxWidth: 500,
-				})
-			: posterImage(data, 500);
-	const hue = hueFor(data.Name ?? "");
-	const chips = [...factsFor(data), ...(data.Genres ?? []).slice(0, 4)];
-	const community = data.CommunityRating
-		? `${data.CommunityRating.toFixed(1)}`
-		: undefined;
-	const critics = data.CriticRating
-		? `${Math.round(data.CriticRating)}%`
-		: undefined;
+	const facts = [...factsFor(data), ...(data.Genres ?? []).slice(0, 3)];
+	const scores = [
+		...(data.CriticRating
+			? [{ label: "Critics", value: `${Math.round(data.CriticRating)}%` }]
+			: []),
+		...(data.CommunityRating
+			? [{ label: "Community", value: `★ ${data.CommunityRating.toFixed(1)}` }]
+			: []),
+	];
 
 	return (
-		<>
-			<div className="relative">
-				{backdrop && (
-					<div
-						aria-hidden
-						className="absolute inset-x-0 top-0 h-[28rem] overflow-hidden [-webkit-mask-image:linear-gradient(to_bottom,black_35%,transparent)] [mask-image:linear-gradient(to_bottom,black_35%,transparent)]"
-					>
-						<FadeImage
-							key={backdrop}
-							src={backdrop}
-							loading="eager"
-							className="size-full object-cover object-top"
-						/>
-					</div>
-				)}
-
-				<div className="page-gutter relative pt-36 sm:pt-52">
-					<div className="flex items-end gap-5 sm:gap-8">
-						<div
-							className="relative aspect-[2/3] w-28 shrink-0 overflow-hidden rounded-card border border-glass-border shadow-card sm:w-52"
-							style={{
-								backgroundImage: `linear-gradient(145deg, hsl(${hue} 45% 28%), hsl(${(hue + 50) % 360} 50% 14%))`,
-							}}
+		<div className="pb-4">
+			<TitleHero
+				kicker={
+					isEpisode && data.SeriesId ? (
+						<button
+							type="button"
+							onClick={() => data.SeriesId && peek.open(data.SeriesId)}
+							className="cursor-pointer hover:underline"
 						>
-							{poster && (
-								<FadeImage
-									key={poster}
-									src={poster}
-									loading="eager"
-									className="absolute inset-0 size-full object-cover"
-								/>
-							)}
-						</div>
+							{data.SeriesName}
+						</button>
+					) : data.Type === "Series" ? (
+						"TV Series"
+					) : (
+						"Movie"
+					)
+				}
+				title={data.Name ?? ""}
+				facts={facts}
+				tagline={data.Taglines?.[0]}
+				overview={data.Overview}
+				scores={scores}
+				picture={backdrop}
+			>
+				<ItemActions item={data} itemId={itemId} />
+			</TitleHero>
 
-						<div className="min-w-0 pb-1">
-							{isEpisode && data.SeriesId && (
-								<button
-									type="button"
-									onClick={() => data.SeriesId && peek.open(data.SeriesId)}
-									className="mb-2 cursor-pointer text-sm font-medium uppercase tracking-[0.18em] text-accent-strong hover:underline"
-								>
-									{data.SeriesName}
-								</button>
-							)}
-							{logo ? (
-								<FadeImage
-									key={logo}
-									src={logo}
-									alt={data.Name ?? ""}
-									loading="eager"
-									className="max-h-20 w-auto max-w-full object-contain object-left sm:max-h-28"
-								/>
-							) : (
-								<h2 className="text-3xl font-semibold leading-[1.05] tracking-tight sm:text-5xl">
-									{data.Name}
-								</h2>
-							)}
-							{data.Taglines?.[0] && (
-								<p className="mt-3 text-sm italic text-ink-muted sm:text-base">
-									{data.Taglines[0]}
-								</p>
-							)}
-							{chips.length > 0 && (
-								<ul className="mt-4 flex flex-wrap gap-2">
-									{chips.map((text) => (
-										<li key={text} className={chip}>
-											{text}
-										</li>
-									))}
-								</ul>
-							)}
-						</div>
-					</div>
+			{data.Type === "Series" && (
+				<EpisodeList seriesId={data.Id ?? itemId} onOpen={peek.open} />
+			)}
+			{isEpisode && data.SeriesId && (
+				<EpisodeList
+					seriesId={data.SeriesId}
+					seasonId={data.SeasonId}
+					currentEpisodeId={data.Id}
+					onOpen={peek.open}
+				/>
+			)}
 
-					{(community || critics) && (
-						<div className="mt-7 flex flex-wrap gap-3">
-							{critics && <Score label="Critics" value={critics} />}
-							{community && (
-								<Score label="Community" value={`★ ${community}`} />
-							)}
-						</div>
-					)}
+			<PeopleShelf title="Cast" people={castOf(data)} />
+			{(type === "Movie" || type === "Series") && (
+				<MediaShelf
+					title="More like this"
+					variant="poster"
+					items={similar.data}
+					isLoading={similar.isPending}
+					isError={similar.isError}
+				/>
+			)}
 
-					{data.Overview && (
-						<p className="mt-7 max-w-3xl text-base leading-relaxed text-ink/90 sm:text-lg">
-							{data.Overview}
-						</p>
-					)}
-
-					<ItemActions item={data} itemId={itemId} />
-				</div>
-			</div>
-
-			<div className="pb-12">
-				{data.Type === "Series" && (
-					<EpisodeList seriesId={data.Id ?? itemId} onOpen={peek.open} />
-				)}
-				{isEpisode && data.SeriesId && (
-					<EpisodeList
-						seriesId={data.SeriesId}
-						seasonId={data.SeasonId}
-						currentEpisodeId={data.Id}
-						onOpen={peek.open}
-					/>
-				)}
-
-				<div className="mt-6">
-					<PeopleShelf title="Cast" people={castOf(data)} />
-					{(type === "Movie" || type === "Series") && (
-						<MediaShelf
-							title="More like this"
-							variant="poster"
-							items={similar.data}
-							isLoading={similar.isPending}
-							isError={similar.isError}
-						/>
-					)}
-				</div>
-
-				<ItemDetails item={data} />
-			</div>
-		</>
+			<ItemDetails item={data} />
+		</div>
 	);
 }
 
@@ -223,7 +145,7 @@ function PeekPanel({ itemId }: { itemId: string }) {
 		<>
 			<motion.div
 				aria-hidden
-				className="fixed inset-0 z-[60] bg-black/30 backdrop-blur-md"
+				className="fixed inset-0 z-[60] bg-canvas/85"
 				initial={{ opacity: 0 }}
 				animate={{ opacity: 1 }}
 				exit={{ opacity: 0 }}
@@ -231,25 +153,25 @@ function PeekPanel({ itemId }: { itemId: string }) {
 				onClick={close}
 			/>
 
-			{/* A floating glass panel with a generous margin so the page shows around it. */}
+			{/* A flat panel with a small margin so the page shows around it. */}
 			<motion.div
 				role="dialog"
 				aria-modal="true"
 				aria-label="Title details"
-				className="fixed inset-3 z-[61] overflow-hidden rounded-[28px] border border-white/15 bg-[rgb(16_18_28/0.42)] shadow-[0_40px_120px_-20px_rgb(0_0_0/0.7),inset_0_1px_0_rgb(255_255_255/0.2)] backdrop-blur-[44px] backdrop-saturate-[1.8] sm:inset-6 lg:inset-10"
-				initial={{ opacity: 0, scale: 0.96, y: 18 }}
-				animate={{ opacity: 1, scale: 1, y: 0 }}
-				exit={{ opacity: 0, scale: 0.97, y: 12 }}
-				transition={{ duration, ease: [0.16, 1, 0.3, 1] }}
+				className="fixed inset-1 z-[61] overflow-hidden bg-canvas sm:inset-2 lg:inset-4"
+				initial={{ opacity: 0 }}
+				animate={{ opacity: 1 }}
+				exit={{ opacity: 0 }}
+				transition={{ duration }}
 			>
-				<div className="absolute right-4 top-4 z-20 flex gap-2">
+				<div className="absolute right-2 top-2 z-20 flex gap-1">
 					{!tmdb && (
 						<Link
 							to="/item/$id"
 							params={{ id: itemId }}
 							aria-label="Open full page"
 							title="Open full page"
-							className="glass flex h-10 items-center rounded-pill px-4 text-sm font-medium text-ink transition-colors hover:bg-glass-strong"
+							className="flex h-10 items-center bg-ink px-4 text-xl font-extrabold text-ember transition-colors hover:bg-paper"
 						>
 							Full page ↗
 						</Link>
@@ -258,27 +180,16 @@ function PeekPanel({ itemId }: { itemId: string }) {
 						type="button"
 						aria-label="Close"
 						onClick={close}
-						className="glass flex size-10 cursor-pointer items-center justify-center rounded-full text-ink transition-colors hover:bg-glass-strong"
+						className="flex h-10 cursor-pointer items-center bg-tomato px-4 text-xl font-extrabold text-ember transition-colors hover:bg-warn"
 					>
-						<svg
-							aria-hidden
-							viewBox="0 0 24 24"
-							className="size-4"
-							fill="none"
-							stroke="currentColor"
-							strokeWidth="2.5"
-							strokeLinecap="round"
-						>
-							<path d="M6 6l12 12M18 6L6 18" />
-						</svg>
+						Close ✕
 					</button>
 				</div>
 
-				{/* Keyed so each title opens scrolled to the top. The panel's own padding
-				    replaces the page gutter for everything inside (shelves included). */}
+				{/* Keyed so each title opens scrolled to the top. */}
 				<div
 					key={itemId}
-					className="h-full overflow-y-auto overscroll-contain [--page-gutter:1.25rem] sm:[--page-gutter:2.75rem]"
+					className="h-full overflow-y-auto overscroll-contain pt-14"
 				>
 					{tmdb ? (
 						<TmdbPeekContent kind={tmdb.kind} id={tmdb.id} />

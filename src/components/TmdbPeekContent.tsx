@@ -1,17 +1,17 @@
 import { Navigate } from "@tanstack/react-router";
 import { formatRuntime } from "../lib/format";
-import { hueFor } from "../lib/hue";
 import { formatReleaseDate } from "../lib/release";
 import { type TmdbKind, type TmdbTitle, tmdbImage } from "../lib/tmdb";
 import type { TmdbDetail } from "../lib/tmdb-detail";
 import { useOwnedId, useTmdbDetail } from "../lib/tmdb-detail-queries";
 import { AddToArrButton } from "./AddToArrButton";
-import { FadeImage } from "./FadeImage";
+import { tileColor } from "./blocks";
 import { cardWidth } from "./MediaCard";
-import { chip, PanelSkeleton, Score } from "./PeekParts";
+import { PanelSkeleton } from "./PeekParts";
 import { PersonView, personSlot } from "./PeopleShelf";
 import { ReleasePill } from "./ReleaseLine";
 import { Shelf } from "./Shelf";
+import { SectionTitle, TitleHero } from "./TitleHero";
 import { TmdbCard } from "./TmdbCard";
 
 /** The facts shown as chips under the title. */
@@ -62,27 +62,32 @@ function Details({ detail }: { detail: TmdbDetail }) {
 	add("Language", [detail.language]);
 
 	return (
-		<section className="content-column mt-10" aria-label="Details">
-			<h2 className="text-xl font-semibold tracking-tight">Details</h2>
-			<dl className="mt-5 grid max-w-4xl gap-x-8 gap-y-5 sm:grid-cols-2">
-				{entries.map((entry) => (
-					<div key={entry.label}>
-						<dt className="text-xs font-medium uppercase tracking-wider text-ink-faint">
-							{entry.label}
-						</dt>
-						<dd className="mt-1 text-sm">{entry.value}</dd>
-					</div>
-				))}
-				<div>
-					<dt className="text-xs font-medium uppercase tracking-wider text-ink-faint">
-						More information
-					</dt>
-					<dd className="mt-1 text-sm">
+		<section className="mt-1" aria-label="Details">
+			<SectionTitle>Details</SectionTitle>
+			<dl className="mt-1 grid gap-1 px-1 sm:grid-cols-2 lg:grid-cols-4">
+				{entries.map((entry, i) => {
+					const color = tileColor(i);
+					return (
+						<div key={entry.label} className={`px-3 py-2 ${color.bg}`}>
+							<dt className={`text-lg font-bold ${color.sub}`}>
+								{entry.label}
+							</dt>
+							<dd
+								className={`text-xl font-extrabold leading-tight ${color.fg}`}
+							>
+								{entry.value}
+							</dd>
+						</div>
+					);
+				})}
+				<div className="bg-charcoal px-3 py-2">
+					<dt className="text-lg font-bold text-ink-muted">More information</dt>
+					<dd className="text-xl font-extrabold leading-tight">
 						<a
 							href={`https://www.themoviedb.org/${detail.kind}/${detail.id}`}
 							target="_blank"
 							rel="noopener noreferrer"
-							className="text-accent-strong hover:underline"
+							className="text-warn hover:underline"
 						>
 							The Movie Database ↗
 						</a>
@@ -123,7 +128,7 @@ export function TmdbPeekContent({ kind, id }: { kind: TmdbKind; id: number }) {
 	const detail = query.data;
 	if (!detail) {
 		return (
-			<p className="page-gutter pt-40 text-ink-muted">
+			<p className="m-1 bg-charcoal p-3 text-xl font-bold text-ink-muted">
 				We couldn't load that title from TMDB.
 			</p>
 		);
@@ -133,101 +138,35 @@ export function TmdbPeekContent({ kind, id }: { kind: TmdbKind; id: number }) {
 	const backdrop = detail.backdrop
 		? tmdbImage(detail.backdrop, "w1280")
 		: undefined;
-	const poster = detail.poster ? tmdbImage(detail.poster, "w500") : undefined;
-	const hue = hueFor(detail.title);
-	const chips = [...factsFor(detail), ...detail.genres.slice(0, 4)];
+	const facts = [...factsFor(detail), ...detail.genres.slice(0, 3)];
 
 	return (
 		<>
-			<div className="relative">
-				{backdrop && (
-					<div
-						aria-hidden
-						className="absolute inset-x-0 top-0 h-[28rem] overflow-hidden [-webkit-mask-image:linear-gradient(to_bottom,black_35%,transparent)] [mask-image:linear-gradient(to_bottom,black_35%,transparent)]"
-					>
-						<FadeImage
-							key={backdrop}
-							src={backdrop}
-							loading="eager"
-							className="size-full object-cover object-top"
-						/>
-					</div>
-				)}
+			<TitleHero
+				kicker={`${kind === "tv" ? "TV series" : "Movie"} · Not on server`}
+				title={detail.title}
+				facts={facts}
+				tagline={detail.tagline || undefined}
+				overview={detail.overview}
+				scores={
+					detail.rating
+						? [{ label: "TMDB", value: `★ ${detail.rating.toFixed(1)}` }]
+						: undefined
+				}
+				extra={detail.release && <ReleasePill release={detail.release} />}
+				picture={backdrop}
+			>
+				<AddToArrButton title={title} variant="hero" />
+			</TitleHero>
 
-				<div className="page-gutter relative pt-36 sm:pt-52">
-					<div className="flex items-end gap-5 sm:gap-8">
-						<div
-							className="relative aspect-[2/3] w-28 shrink-0 overflow-hidden rounded-card border border-glass-border shadow-card sm:w-52"
-							style={{
-								backgroundImage: `linear-gradient(145deg, hsl(${hue} 45% 28%), hsl(${(hue + 50) % 360} 50% 14%))`,
-							}}
-						>
-							{poster && (
-								<FadeImage
-									key={poster}
-									src={poster}
-									loading="eager"
-									className="absolute inset-0 size-full object-cover"
-								/>
-							)}
-						</div>
-
-						<div className="min-w-0 pb-1">
-							<p className="mb-3 flex flex-wrap items-center gap-3">
-								<span className="text-sm font-medium uppercase tracking-[0.2em] text-accent-strong">
-									{kind === "tv" ? "TV series" : "Movie"}
-								</span>
-								<span className="glass rounded-pill px-3 py-1 text-xs font-semibold text-ink">
-									Not in your library
-								</span>
-							</p>
-							<h2 className="text-3xl font-semibold leading-[1.05] tracking-tight sm:text-5xl">
-								{detail.title}
-							</h2>
-							{detail.tagline && (
-								<p className="mt-3 text-sm italic text-ink-muted sm:text-base">
-									{detail.tagline}
-								</p>
-							)}
-							{chips.length > 0 && (
-								<ul className="mt-4 flex flex-wrap gap-2">
-									{chips.map((text) => (
-										<li key={text} className={chip}>
-											{text}
-										</li>
-									))}
-								</ul>
-							)}
-						</div>
-					</div>
-
-					{detail.release && <ReleasePill release={detail.release} />}
-
-					{detail.rating && (
-						<div className="mt-7 flex flex-wrap gap-3">
-							<Score label="TMDB" value={`★ ${detail.rating.toFixed(1)}`} />
-						</div>
-					)}
-
-					{detail.overview && (
-						<p className="mt-7 max-w-3xl text-base leading-relaxed text-ink/90 sm:text-lg">
-							{detail.overview}
-						</p>
-					)}
-
-					<div className="mt-8 flex flex-wrap items-center gap-3">
-						<AddToArrButton title={title} variant="hero" />
-					</div>
-				</div>
-			</div>
-
-			<div className="pb-12">
-				<div className="mt-6">
+			<div className="pb-4">
+				<div>
 					{detail.cast.length > 0 && (
 						<Shelf title="Cast">
-							{detail.cast.map((person) => (
+							{detail.cast.map((person, i) => (
 								<li key={`${person.id}:${person.role}`} className={personSlot}>
 									<PersonView
+										index={i}
 										name={person.name}
 										role={person.role}
 										src={

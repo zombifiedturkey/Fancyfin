@@ -3,7 +3,6 @@ import { Link } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { formatDate } from "../lib/dates";
 import { clampPercent, formatRuntime, ticksToMinutes } from "../lib/format";
-import { hueFor } from "../lib/hue";
 import { landscapeImage } from "../lib/images";
 import { useEpisodes, useSeasons } from "../lib/item-queries";
 import { useSetSeasonPlayed } from "../lib/season-queries";
@@ -15,6 +14,7 @@ import {
 	watchedCount,
 } from "../lib/seasons";
 import { updateSettings, useSettings } from "../lib/settings";
+import { rowTitle, tileColor } from "./blocks";
 import { FadeImage } from "./FadeImage";
 import { cardWidth } from "./MediaCard";
 import { Shelf } from "./Shelf";
@@ -52,7 +52,7 @@ function Open({
 
 function UpNext() {
 	return (
-		<span className="rounded-pill bg-accent/20 px-2 py-0.5 text-xs font-semibold text-accent-strong">
+		<span className="bg-tomato px-2 text-base font-extrabold text-ember">
 			Up next
 		</span>
 	);
@@ -68,20 +68,15 @@ function Thumbnail({
 	highlight: boolean;
 	className: string;
 }) {
-	const title = episode.Name ?? "Episode";
-	const hue = hueFor(title);
 	const src = landscapeImage(episode, 480);
 	const progress = clampPercent(episode.UserData?.PlayedPercentage);
 	const played = episode.UserData?.Played ?? false;
 
 	return (
 		<div
-			className={`relative aspect-video overflow-hidden rounded-card border shadow-card ${className} ${
-				highlight ? "border-accent ring-2 ring-accent" : "border-glass-border"
+			className={`relative aspect-video overflow-hidden bg-soot ${className} ${
+				highlight ? "outline-4 -outline-offset-4 outline-tomato" : ""
 			}`}
-			style={{
-				backgroundImage: `linear-gradient(145deg, hsl(${hue} 45% 28%), hsl(${(hue + 50) % 360} 50% 14%))`,
-			}}
 		>
 			{src && (
 				<FadeImage
@@ -93,14 +88,14 @@ function Thumbnail({
 			{played && (
 				<span
 					title="Watched"
-					className="glass absolute right-2 top-2 flex size-6 items-center justify-center rounded-full text-xs"
+					className="absolute right-1 top-1 flex size-7 items-center justify-center bg-teal text-lg font-extrabold text-mist"
 				>
 					✓
 				</span>
 			)}
 			{progress > 0 && !played && (
-				<div className="absolute inset-x-0 bottom-0 h-1 bg-black/50">
-					<div className="h-full bg-accent" style={{ width: `${progress}%` }} />
+				<div className="absolute inset-x-0 bottom-0 h-1.5 bg-ink-dark">
+					<div className="h-full bg-tomato" style={{ width: `${progress}%` }} />
 				</div>
 			)}
 		</div>
@@ -109,7 +104,7 @@ function Thumbnail({
 
 function numberPrefix(episode: BaseItemDto) {
 	return episode.IndexNumber !== undefined && episode.IndexNumber !== null ? (
-		<span className="text-ink-muted">{episode.IndexNumber}. </span>
+		<span className="opacity-70">{episode.IndexNumber}. </span>
 	) : null;
 }
 
@@ -119,28 +114,37 @@ function EpisodeCard({
 	current,
 	next,
 	onOpen,
+	index,
 }: {
+	index: number;
 	episode: BaseItemDto;
 	current: boolean;
 	next: boolean;
 	onOpen?: (id: string) => void;
 }) {
 	const runtime = formatRuntime(ticksToMinutes(episode.RunTimeTicks));
+	const color = tileColor(index);
 	return (
 		<Open
 			episode={episode}
 			onOpen={onOpen}
-			className="group/episode block w-full transition-transform duration-200 hover:-translate-y-1.5 hover:scale-[1.04] focus-visible:-translate-y-1.5 focus-visible:scale-[1.04]"
+			className="block w-full outline-4 outline-offset-0 outline-transparent hover:outline-tomato"
 		>
 			<Thumbnail episode={episode} highlight={current} className="" />
-			<p className="mt-3 truncate text-sm font-medium">
-				{numberPrefix(episode)}
-				{episode.Name ?? "Episode"}
-			</p>
-			<p className="mt-0.5 flex items-center gap-2 text-xs text-ink-muted">
-				{runtime}
-				{next && <UpNext />}
-			</p>
+			<span className={`mt-1 block min-h-14 px-3 py-1.5 ${color.bg}`}>
+				<span
+					className={`block truncate text-xl font-extrabold leading-tight ${color.fg}`}
+				>
+					{numberPrefix(episode)}
+					{episode.Name ?? "Episode"}
+				</span>
+				<span
+					className={`flex items-center gap-2 text-base font-bold leading-tight ${color.sub}`}
+				>
+					{runtime}
+					{next && <UpNext />}
+				</span>
+			</span>
 		</Open>
 	);
 }
@@ -166,31 +170,29 @@ function EpisodeRow({
 
 	return (
 		<li
-			className={`flex items-center gap-2 rounded-card transition-colors hover:bg-glass ${
-				current ? "bg-glass" : ""
-			}`}
+			className={`flex items-stretch gap-1 ${current ? "bg-glass-strong" : "bg-charcoal"}`}
 		>
 			<Open
 				episode={episode}
 				onOpen={onOpen}
-				className="flex min-w-0 flex-1 gap-4 rounded-card p-3 outline-offset-2"
+				className="flex min-w-0 flex-1 gap-1 outline-offset-0"
 			>
 				<Thumbnail
 					episode={episode}
 					highlight={current || next}
-					className="w-40 shrink-0 sm:w-60"
+					className="w-40 shrink-0 sm:w-72"
 				/>
-				<span className="min-w-0 flex-1">
-					<span className="block truncate text-base font-medium">
+				<span className="min-w-0 flex-1 p-3">
+					<span className="block truncate text-2xl font-extrabold leading-tight">
 						{numberPrefix(episode)}
 						{episode.Name ?? "Episode"}
 					</span>
-					<span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
+					<span className="flex flex-wrap items-center gap-x-3 text-lg font-bold text-ink-muted">
 						{facts}
 						{next && <UpNext />}
 					</span>
 					{episode.Overview && (
-						<span className="mt-2 line-clamp-2 block text-sm text-ink-muted sm:line-clamp-3">
+						<span className="mt-1 line-clamp-2 block text-lg font-medium leading-snug text-ink/80 sm:line-clamp-3">
 							{episode.Overview}
 						</span>
 					)}
@@ -202,7 +204,7 @@ function EpisodeRow({
 					params={{ id: episode.Id }}
 					search={{ start: resumeAt }}
 					aria-label={`${resumeAt > 0 ? "Resume" : "Play"} ${episode.Name ?? "episode"}`}
-					className="glass mr-3 flex size-11 shrink-0 items-center justify-center rounded-full text-ink transition-colors hover:bg-glass-strong"
+					className="flex w-14 shrink-0 items-center justify-center bg-tomato text-ember transition-colors hover:bg-warn"
 				>
 					<svg
 						aria-hidden
@@ -221,11 +223,13 @@ function EpisodeRow({
 function LayoutToggle() {
 	const { seasonLayout } = useSettings();
 	const button = (active: boolean) =>
-		`flex size-8 cursor-pointer items-center justify-center rounded-full transition-colors ${
-			active ? "bg-ink text-canvas" : "text-ink-muted hover:text-ink"
+		`flex size-9 cursor-pointer items-center justify-center transition-colors ${
+			active
+				? "bg-ink text-ember"
+				: "bg-charcoal text-ink hover:bg-glass-strong"
 		}`;
 	return (
-		<fieldset className="glass flex min-w-0 items-center gap-1 rounded-pill p-1">
+		<fieldset className="flex min-w-0 items-center gap-1">
 			<legend className="sr-only">Episode layout</legend>
 			<button
 				type="button"
@@ -321,9 +325,9 @@ export function EpisodeList({
 
 	if (seasons.isPending) {
 		return (
-			<section className="content-column mt-10" aria-hidden>
-				<div className="shimmer h-7 w-40 rounded-pill" />
-				<div className="shimmer mt-6 aspect-video w-72 rounded-card" />
+			<section className="mt-1 px-1" aria-hidden>
+				<div className="shimmer h-8" />
+				<div className="shimmer mt-1 aspect-video w-72" />
 			</section>
 		);
 	}
@@ -331,7 +335,7 @@ export function EpisodeList({
 
 	const pills =
 		seasonList.length > 1 ? (
-			<div className="flex flex-wrap gap-2">
+			<div className="flex flex-wrap gap-1">
 				{seasonList.map((season) => {
 					const counts = seasonCounts(season);
 					const active = season.Id === seasonId;
@@ -341,17 +345,15 @@ export function EpisodeList({
 							type="button"
 							aria-pressed={active}
 							onClick={() => setPicked(season.Id)}
-							className={`flex cursor-pointer items-center gap-2 rounded-pill px-4 py-2 text-sm font-medium transition-colors ${
+							className={`flex h-9 cursor-pointer items-center gap-2 px-4 text-xl font-extrabold transition-colors ${
 								active
-									? "bg-ink text-canvas"
-									: "glass text-ink-muted hover:text-ink"
+									? "bg-ink text-ember"
+									: "bg-charcoal text-ink hover:bg-glass-strong"
 							}`}
 						>
 							{season.Name ?? `Season ${season.IndexNumber ?? ""}`}
 							{counts && (
-								<span
-									className={`text-xs ${active ? "opacity-60" : "opacity-70"}`}
-								>
+								<span className="text-lg opacity-70">
 									{counts.watched === counts.total
 										? "✓"
 										: `${counts.watched}/${counts.total}`}
@@ -365,18 +367,18 @@ export function EpisodeList({
 
 	const summary =
 		list.length > 0 ? (
-			<div className="flex flex-wrap items-center gap-x-5 gap-y-3 text-sm">
-				<span className="flex items-center gap-3 text-ink-muted">
+			<div className="flex flex-wrap items-stretch gap-1 text-xl font-bold">
+				<span className="flex h-9 items-center gap-3 bg-charcoal px-3 text-ink-muted">
 					<span
 						role="progressbar"
 						aria-label="Watched in this season"
 						aria-valuemin={0}
 						aria-valuemax={list.length}
 						aria-valuenow={watched}
-						className="h-1.5 w-28 overflow-hidden rounded-pill bg-glass-strong"
+						className="h-2 w-28 overflow-hidden bg-ink-dark"
 					>
 						<span
-							className="block h-full bg-accent"
+							className="block h-full bg-tomato"
 							style={{ width: `${(watched / list.length) * 100}%` }}
 						/>
 					</span>
@@ -386,7 +388,7 @@ export function EpisodeList({
 					type="button"
 					disabled={setSeasonPlayed.isPending}
 					onClick={() => setSeasonPlayed.mutate(!allWatched)}
-					className="cursor-pointer font-medium text-ink-muted transition-colors hover:text-ink disabled:cursor-wait disabled:opacity-60"
+					className="h-9 cursor-pointer bg-charcoal px-3 font-extrabold text-ink transition-colors hover:bg-glass-strong disabled:cursor-wait disabled:opacity-60"
 				>
 					{allWatched ? "Mark season unwatched" : "Mark season watched"}
 				</button>
@@ -397,35 +399,41 @@ export function EpisodeList({
 		);
 
 	const toolbar = (
-		<div className="flex flex-col items-start gap-4">
+		<div className="flex flex-col items-start gap-1">
 			{pills}
 			{summary}
 		</div>
 	);
 
 	const status = episodes.isPending ? (
-		<p className="text-sm text-ink-muted">Loading episodes…</p>
+		<p className="bg-charcoal p-3 text-xl font-bold text-ink-muted">
+			Loading episodes…
+		</p>
 	) : episodes.isError ? (
-		<p className="text-sm text-ink-muted">Couldn't load the episodes.</p>
+		<p className="bg-charcoal p-3 text-xl font-bold text-ink-muted">
+			Couldn't load the episodes.
+		</p>
 	) : list.length === 0 ? (
-		<p className="text-sm text-ink-muted">No episodes in this season.</p>
+		<p className="bg-charcoal p-3 text-xl font-bold text-ink-muted">
+			No episodes in this season.
+		</p>
 	) : null;
 
 	if (seasonLayout === "list") {
 		return (
-			<section aria-label="Episodes" className="content-column mt-10">
-				<h2 className="text-xl font-semibold tracking-tight">Episodes</h2>
-				<div className="mt-4">{toolbar}</div>
-				<div className="mt-5">
+			<section aria-label="Episodes" className="mt-1">
+				<h2 className={`${rowTitle} mx-1`}>Episodes</h2>
+				<div className="mt-1 px-1">{toolbar}</div>
+				<div className="mt-1 px-1">
 					{episodes.isPending ? (
-						<ul className="space-y-3" aria-hidden>
+						<ul className="space-y-1" aria-hidden>
 							{Array.from({ length: 4 }, (_, i) => (
-								<li key={i} className="shimmer h-28 rounded-card" />
+								<li key={i} className="shimmer h-28" />
 							))}
 						</ul>
 					) : (
 						(status ?? (
-							<ul className="-mx-3 space-y-1">
+							<ul className="space-y-1">
 								{list.map((episode) => (
 									<EpisodeRow
 										key={episode.Id}
@@ -445,24 +453,25 @@ export function EpisodeList({
 
 	const width = `${cardWidth.landscape} shrink-0`;
 	return (
-		<div className="mt-10">
+		<div className="mt-1">
 			<Shelf title="Episodes" toolbar={toolbar}>
 				{episodes.isPending ? (
 					Array.from({ length: 6 }, (_, i) => (
 						<li key={i} className={width}>
-							<div className="shimmer aspect-video rounded-card border border-glass-border" />
+							<div className="shimmer aspect-video" />
 						</li>
 					))
 				) : status ? (
 					<li>{status}</li>
 				) : (
-					list.map((episode) => (
+					list.map((episode, i) => (
 						<li
 							key={episode.Id}
 							ref={episode.Id === currentEpisodeId ? currentRef : undefined}
 							className={width}
 						>
 							<EpisodeCard
+								index={i}
 								episode={episode}
 								current={episode.Id === currentEpisodeId}
 								next={episode.Id === nextId}

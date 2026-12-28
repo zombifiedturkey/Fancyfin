@@ -1,10 +1,11 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models/base-item-dto";
 import { useSetFavorite, useSetPlayed } from "../lib/item-queries";
+import { btnPrimary } from "./blocks";
 import { ManageMenu } from "./ManageMenu";
 import { PlayButton } from "./PlayButton";
 
 const iconButton =
-	"glass flex h-11 cursor-pointer items-center gap-2 rounded-pill px-5 text-sm font-semibold text-ink transition-colors hover:bg-glass-strong disabled:cursor-wait disabled:opacity-60";
+	"flex h-11 cursor-pointer items-center gap-2 bg-charcoal px-5 text-xl font-extrabold text-ink transition-colors hover:bg-glass-strong disabled:cursor-wait disabled:opacity-60";
 
 function Check() {
 	return (
@@ -54,11 +55,8 @@ export function ItemActions({
 	const favorite = item.UserData?.IsFavorite ?? false;
 
 	return (
-		<div className="mt-8 flex flex-wrap items-center gap-3">
-			<PlayButton
-				item={item}
-				className="flex h-11 cursor-pointer items-center gap-2 rounded-pill bg-ink px-7 text-sm font-semibold text-canvas transition-opacity hover:opacity-90"
-			/>
+		<>
+			<PlayButton item={item} className={btnPrimary} />
 
 			<button
 				type="button"
@@ -83,6 +81,6 @@ export function ItemActions({
 			</button>
 
 			<ManageMenu item={item} itemId={itemId} />
-		</div>
+		</>
 	);
 }
