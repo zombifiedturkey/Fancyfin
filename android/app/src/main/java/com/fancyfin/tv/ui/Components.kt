@@ -59,7 +59,7 @@ fun FocusBox(
     content: @Composable BoxScope.(focused: Boolean) -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
-    val scale by animateFloatAsState(if (focused) (if (UiSettings.blocks) minOf(focusedScale, 1.04f) else focusedScale) else 1f, label = "focusScale")
+    val scale by animateFloatAsState(if (focused && !UiSettings.blocks) focusedScale else 1f, label = "focusScale")
     Box(
         modifier
             .scale(scale)
@@ -67,7 +67,7 @@ fun FocusBox(
             .then(
                 // The bright ring around whatever you're on always stays; the faint one at rest is optional.
                 if (focused) {
-                    Modifier.border(BorderStroke(if (UiSettings.blocks) 2.5.dp else 2.dp, Palette.Text), shape)
+                    Modifier.border(BorderStroke(if (UiSettings.blocks) 4.dp else 2.dp, if (UiSettings.blocks) Blocks.Tomato else Palette.Text), shape)
                 } else if (edge) {
                     Modifier.border(BorderStroke(1.dp, Palette.GlassEdge), shape)
                 } else {

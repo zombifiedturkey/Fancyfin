@@ -1034,7 +1034,7 @@ private fun BlocksPoster(
                 if (it.isFocused) onFocused()
             }
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .then(if (focused) Modifier.border(2.5.dp, Blocks.Cream) else Modifier),
+            .then(if (focused) Modifier.border(4.dp, Blocks.Tomato) else Modifier),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Box(Modifier.fillMaxWidth().height(sz.poster).background(Blocks.Soot)) {
