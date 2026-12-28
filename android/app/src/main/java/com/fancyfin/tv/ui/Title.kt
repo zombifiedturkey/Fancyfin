@@ -615,7 +615,7 @@ fun TitleScreen(
                         }
                     }
                 }
-                if (UiSettings.blocks && kind == "movie") {
+                if (UiSettings.blocks) {
                     Row(Modifier.fillMaxWidth().height(220.dp).padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Column(Modifier.weight(1f).fillMaxWidth().background(Blocks.Ocean).padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.SpaceBetween) {
@@ -632,37 +632,15 @@ fun TitleScreen(
                             Row(Modifier.fillMaxWidth().height(54.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 MiniStat("Rating", rating?.let { "%.1f".format(it) } ?: "–", Blocks.Teal, Blocks.Mist, Blocks.Cream, Modifier.weight(1f))
                                 MiniStat("Rated", shown?.officialRating ?: "–", Blocks.Charcoal, Blocks.Sand, Blocks.Cream, Modifier.weight(1f))
-                                MiniStat("Runtime", runtimeText(minutes) ?: "–", Blocks.Paper, Blocks.Ink, Blocks.Ink, Modifier.weight(1f))
+                                if (kind == "tv" && episodes.isNotEmpty()) {
+                                    MiniStat(season?.name ?: "Season", "${episodes.count { it.played }}/${episodes.size}", Blocks.Paper, Blocks.Ink, Blocks.Ink, Modifier.weight(1f))
+                                } else {
+                                    MiniStat("Runtime", runtimeText(minutes) ?: "–", Blocks.Paper, Blocks.Ink, Blocks.Ink, Modifier.weight(1f))
+                                }
                             }
                         }
                         Box(Modifier.fillMaxHeight().aspectRatio(16f / 9f).background(Blocks.Soot)) {
                             hero?.let { AsyncImage(model = it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
-                        }
-                    }
-                    Spacer(Modifier.height(4.dp))
-                } else if (UiSettings.blocks) {
-                    Row(Modifier.fillMaxWidth().height(108.dp).padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Column(Modifier.weight(1f).fillMaxHeight().background(Blocks.Ocean).padding(horizontal = 14.dp, vertical = 9.dp), verticalArrangement = Arrangement.SpaceBetween) {
-                            val kicker = listOfNotNull(
-                                tagline?.takeIf { it.isNotBlank() },
-                                if (ref.server == null) "Not on your server" else best?.let { it.resolution + if (it.codec.isNotEmpty()) " (${it.codec})" else "" },
-                                if (ref.server == null) status else null,
-                                arrNote,
-                            ).joinToString(" · ")
-                            Text(kicker.caps(), color = Blocks.Ice, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(overview ?: "", color = Blocks.Cream, fontSize = 13.sp, lineHeight = 15.sp, maxLines = 4, overflow = TextOverflow.Ellipsis)
-                        }
-                        StatBlock("Rating", rating?.let { "%.1f".format(it) } ?: "–", Blocks.Teal, Blocks.Mist, Blocks.Cream, 44)
-                        StatBlock("Rated", shown?.officialRating ?: "–", Blocks.Charcoal, Blocks.Sand, Blocks.Cream, 30)
-                        if (kind == "tv" && episodes.isNotEmpty()) {
-                            StatBlock(season?.name ?: "Season", "${episodes.count { it.played }}/${episodes.size}", Blocks.Paper, Blocks.Ink, Blocks.Ink, 44)
-                        } else {
-                            StatBlock("Runtime", runtimeText(minutes) ?: "–", Blocks.Paper, Blocks.Ink, Blocks.Ink, 30)
-                        }
-                        if (kind == "movie") {
-                            Box(Modifier.width(190.dp).fillMaxHeight().background(Blocks.Soot)) {
-                                hero?.let { AsyncImage(model = it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
-                            }
                         }
                     }
                     Spacer(Modifier.height(4.dp))
@@ -680,21 +658,25 @@ fun TitleScreen(
                             when (key) {
                                 "eps" -> Column {
                                     HRow(defaultSpec, spacing = if (UiSettings.blocks) 4.dp else 8.dp, vertical = 0.dp, pad = if (UiSettings.blocks) 4.dp else 20.dp, modifier = Modifier.onFocusChanged { pillFocused = it.hasFocus }) {
-                                        items(seasons) { s -> if (UiSettings.blocks) BlocksSeason(s.name, s.id == season?.id, { season = s; mem.seasonId = s.id; mem.episodeId = null; mem.openEpisodeId = null }, if (s.id == season?.id) Modifier.focusRequester(pillsReq) else Modifier) else GlassButton(s.name, onClick = { season = s; mem.seasonId = s.id; mem.episodeId = null; mem.openEpisodeId = null }, primary = s.id == season?.id, small = true, modifier = if (s.id == season?.id) Modifier.focusRequester(pillsReq) else Modifier) }
+                                        items(seasons) { s -> if (UiSettings.blocks) BlocksSeason(s.name, s.id == season?.id, ((screenW - 8.dp - 4.dp * (seasons.size - 1).coerceAtLeast(0)) / seasons.size.coerceAtLeast(1)).coerceAtLeast(112.dp), { season = s; mem.seasonId = s.id; mem.episodeId = null; mem.openEpisodeId = null }, if (s.id == season?.id) Modifier.focusRequester(pillsReq) else Modifier) else GlassButton(s.name, onClick = { season = s; mem.seasonId = s.id; mem.episodeId = null; mem.openEpisodeId = null }, primary = s.id == season?.id, small = true, modifier = if (s.id == season?.id) Modifier.focusRequester(pillsReq) else Modifier) }
                                     }
-                                    HRow(defaultSpec, spacing = if (UiSettings.blocks) 4.dp else 12.dp, vertical = if (UiSettings.blocks) 4.dp else 8.dp, pad = if (UiSettings.blocks) 4.dp else 20.dp, modifier = Modifier.focusRequester(episodesReq), state = episodesState) {
+                                    if (UiSettings.blocks) Spacer(Modifier.height(4.dp))
+                                    HRow(defaultSpec, spacing = if (UiSettings.blocks) 4.dp else 12.dp, vertical = if (UiSettings.blocks) 0.dp else 8.dp, pad = if (UiSettings.blocks) 4.dp else 20.dp, modifier = Modifier.focusRequester(episodesReq), state = episodesState) {
                                         itemsIndexed(episodes) { epIdx, ep ->
                                             if (UiSettings.blocks) {
-                                                Column(Modifier.width(150.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                                    ItemCard(ep, client, 150.dp, 132.dp, true, onClick = { onPlay(ep) }, onFocused = { focusedEp = ep; mem.episodeId = ep.id })
+                                                val epW = (screenW - 28.dp) / 6
+                                                val stillH = epW * 9 / 16
+                                                val blockH = screenH - 330.dp - 4.dp - 36.dp - 4.dp - stillH
+                                                Column(Modifier.width(epW), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                    ItemCard(ep, client, epW, stillH, true, onClick = { onPlay(ep) }, onFocused = { focusedEp = ep; mem.episodeId = ep.id })
                                                     val tile = if (ep.played) Blocks.Charcoal else Blocks.Tiles[epIdx % Blocks.Tiles.size]
                                                     val ink = if (ep.played) Blocks.Cream else Blocks.onTile(tile)
-                                                    Column(Modifier.fillMaxWidth().height(96.dp).background(tile).padding(horizontal = 9.dp, vertical = 6.dp), verticalArrangement = Arrangement.SpaceBetween) {
-                                                        Text(ep.indexNumber?.let { "%02d".format(it) } ?: "–", color = ink, fontSize = 34.sp, lineHeight = 32.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                                                    Column(Modifier.fillMaxWidth().height(blockH).background(tile).padding(horizontal = 8.dp, vertical = 5.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                                                        Text(ep.indexNumber?.let { "%02d".format(it) } ?: "–", color = ink, fontSize = 28.sp, lineHeight = 26.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
                                                         Column {
-                                                            Text(ep.name.caps(), color = ink, fontSize = 14.sp, lineHeight = 14.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                                            Text(ep.name.caps(), color = ink, fontSize = 12.sp, lineHeight = 12.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                                             val sub = listOfNotNull(runtimeText(ep.runtimeMinutes), if (ep.played) "Watched" else null).joinToString(" · ")
-                                                            if (sub.isNotEmpty()) Text(sub.caps(), color = ink.copy(alpha = 0.75f), fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                                            if (sub.isNotEmpty()) Text(sub.caps(), color = ink.copy(alpha = 0.75f), fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                                                         }
                                                     }
                                                 }
@@ -879,8 +861,8 @@ private fun BlocksCast(spec: androidx.compose.foundation.gestures.BringIntoViewS
 
 /** A season tab for the Blocks title page. */
 @Composable
-private fun BlocksSeason(name: String, on: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    FocusBox(onClick = onClick, modifier = modifier.width(112.dp).height(32.dp), shape = RoundedCornerShape(0.dp), focusedScale = 1f, edge = false) {
+private fun BlocksSeason(name: String, on: Boolean, w: Dp, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    FocusBox(onClick = onClick, modifier = modifier.width(w).height(32.dp), shape = RoundedCornerShape(0.dp), focusedScale = 1f, edge = false) {
         Box(Modifier.fillMaxSize().background(if (on) Blocks.Cream else Blocks.Charcoal), contentAlignment = Alignment.Center) {
             Text(name.caps(), color = if (on) Blocks.Ember else Blocks.Cream, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
         }
