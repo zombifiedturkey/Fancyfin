@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -978,6 +979,10 @@ fun PersonScreen(
     }
 
     val photo = info?.photo ?: ref.photo
+    if (UiSettings.blocks) {
+        BlocksPerson(ref, info, photo, error, loaded, index, first, onOpen)
+        return
+    }
     // Everything fits on the one screen: no scrolling, posters kept at 2:3.
     Box(Modifier.fillMaxSize()) {
         Backdrop(photo)
@@ -1017,6 +1022,97 @@ fun PersonScreen(
                                 onClick = { onOpen(TitleRef(d.kind, d.tmdbId, here, d.title, d.backdrop, d.poster)) },
                             )
                         }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** The Blocks actor page: name bar, photo + bio blocks, then a full row of coloured credit tiles. */
+@Composable
+private fun BlocksPerson(
+    ref: PersonRef,
+    info: com.fancyfin.tv.data.PersonInfo?,
+    photo: String?,
+    error: String?,
+    loaded: Boolean,
+    index: Map<String, Item>,
+    first: FocusRequester,
+    onOpen: (TitleRef) -> Unit,
+) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Blocks.Ground)) {
+        val screenW = maxWidth
+        val tileW = (screenW - 36.dp) / 8
+        val posterH = tileW * 3 / 2
+        val statH = 40.dp
+        val name = info?.name ?: ref.name
+        val born = info?.born
+        val year = born?.let { Regex("(19|20|18)\\d\\d").find(it)?.value }
+        Row(Modifier.align(Alignment.TopStart).fillMaxWidth().height(54.dp).padding(start = 4.dp, end = 4.dp, top = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Box(Modifier.width(96.dp).fillMaxHeight().background(Blocks.Charcoal), contentAlignment = Alignment.Center) {
+                Text("‹ BACK", color = Blocks.Cream, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+            }
+            Row(Modifier.weight(1f).fillMaxHeight().background(Blocks.Tomato).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(name.caps(), color = Blocks.Ember, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Text(
+                    "Actor".caps() + "\n" + (year ?: ""),
+                    color = Blocks.Ember, fontSize = 12.sp, lineHeight = 13.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.End,
+                )
+            }
+            ClockPill(Modifier.width(110.dp).fillMaxHeight())
+        }
+        Column(Modifier.align(Alignment.TopStart).fillMaxSize().padding(top = 58.dp, start = 4.dp, end = 4.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Box(Modifier.fillMaxHeight().aspectRatio(2f / 3f).background(Blocks.Soot)) {
+                    if (photo != null) AsyncImage(model = photo, contentDescription = ref.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                }
+                Column(Modifier.weight(1f).fillMaxHeight().background(Blocks.Ocean).padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    born?.let { Text(it.caps(), color = Blocks.Ice, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    val bio = info?.biography
+                    val text = when {
+                        bio != null -> bio
+                        error != null -> error
+                        loaded -> "No biography available."
+                        else -> "Loading…"
+                    }
+                    Text(text, color = Blocks.Cream, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 9, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            Text(
+                "Known for".caps(), color = Blocks.Cream, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold,
+                modifier = Modifier.fillMaxWidth().background(Blocks.Charcoal).padding(horizontal = 10.dp).height(28.dp).wrapContentHeight(Alignment.CenterVertically),
+            )
+            val credits = info?.credits ?: emptyList()
+            val slots = 8
+            LazyRow(Modifier.fillMaxWidth().height(posterH + 4.dp + statH), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                itemsIndexed(credits) { i, d ->
+                    val here = index["${d.kind}:${d.tmdbId}"]
+                    val tile = if (here != null) Blocks.Tiles[i % Blocks.Tiles.size] else Blocks.Charcoal
+                    val ink = if (here != null) Blocks.onTile(tile) else Blocks.Cream
+                    Column(Modifier.width(tileW), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        FocusBox(
+                            onClick = { onOpen(TitleRef(d.kind, d.tmdbId, here, d.title, d.backdrop, d.poster)) },
+                            modifier = (if (i == 0) Modifier.focusRequester(first) else Modifier).width(tileW).height(posterH),
+                            shape = RoundedCornerShape(0.dp), focusedScale = 1f, edge = false,
+                        ) {
+                            Box(Modifier.fillMaxSize().background(Blocks.Soot)) {
+                                if (d.poster != null) AsyncImage(model = d.poster, contentDescription = d.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                            }
+                        }
+                        Column(Modifier.fillMaxWidth().height(statH).background(tile).padding(horizontal = 5.dp, vertical = 3.dp), verticalArrangement = Arrangement.Center) {
+                            Text(d.title.caps(), color = ink, fontSize = 12.sp, lineHeight = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                if (here != null) (d.year?.toString() ?: "") else "Not on server".caps(),
+                                color = if (here != null) ink.copy(alpha = 0.75f) else Blocks.Warn,
+                                fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                            )
+                        }
+                    }
+                }
+                if (credits.size < slots) {
+                    itemsIndexed(List(slots - credits.size) { it }) { k, _ ->
+                        Box(Modifier.width(tileW).height(posterH + 4.dp + statH).background(Blocks.Tiles[(credits.size + k) % Blocks.Tiles.size]))
                     }
                 }
             }
