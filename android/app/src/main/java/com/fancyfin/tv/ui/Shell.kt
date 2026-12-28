@@ -233,7 +233,7 @@ fun Shell(
     Box(
         Modifier.fillMaxSize().onKeyEvent { event ->
             // Left with nowhere further left to go: bring the menu in.
-            if (!open && event.type == KeyEventType.KeyDown && event.key == Key.DirectionLeft) {
+            if (!UiSettings.blocks && !open && event.type == KeyEventType.KeyDown && event.key == Key.DirectionLeft) {
                 if (!focus.moveFocus(FocusDirection.Left)) open = true
                 true
             } else {
@@ -245,7 +245,7 @@ fun Shell(
             val barFocus = remember { FocusRequester() }
             androidx.compose.runtime.CompositionLocalProvider(LocalTopBar provides barFocus) {
                 Column(Modifier.fillMaxSize()) {
-                    TopBar(current, onTab, barFocus)
+                    TopBar(current, onTab, barFocus, open) { open = !open }
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         content(Modifier.focusRequester(contentFocus).focusGroup())
                     }
@@ -257,25 +257,31 @@ fun Shell(
         }
 
         // Dim what's behind the menu so the text in it stays easy to read.
-        AnimatedVisibility(visible = open, enter = fadeIn(), exit = fadeOut()) {
+        AnimatedVisibility(visible = open && !UiSettings.blocks, enter = fadeIn(), exit = fadeOut()) {
             Box(Modifier.fillMaxSize().background(if (UiSettings.blocks) Color(0x99000000) else Color.Transparent).background(Brush.horizontalGradient(0f to Color(0x99000000), 0.5f to Color(0x44000000), 1f to Color(0x00000000))))
         }
 
         AnimatedVisibility(
             visible = open,
-            enter = slideInHorizontally { -it } + fadeIn(),
-            exit = slideOutHorizontally { -it } + fadeOut(),
+            modifier = Modifier.align(if (UiSettings.blocks) Alignment.TopEnd else Alignment.TopStart),
+            enter = slideInHorizontally { if (UiSettings.blocks) it else -it } + fadeIn(),
+            exit = slideOutHorizontally { if (UiSettings.blocks) it else -it } + fadeOut(),
         ) {
             val panel = RoundedCornerShape(UiSettings.corner.tile)
             Column(
-                Modifier
-                    .padding(start = 10.dp, top = 10.dp, bottom = 10.dp)
-                    .width(if (UiSettings.blocks) 210.dp else 190.dp)
-                    .fillMaxHeight()
-                    .clip(panel)
-                    .background(Palette.Panel)
-                    .background(Brush.verticalGradient(0f to Color.White.copy(alpha = if (UiSettings.blocks) 0f else 0.09f), 1f to Color.White.copy(alpha = if (UiSettings.blocks) 0f else 0.02f)))
-                    .border(1.dp, Palette.GlassEdge, panel)
+                (if (UiSettings.blocks) {
+                    // Under the top bar, with a black gap above and to the left, and the same gap on the right and bottom.
+                    Modifier.padding(top = 54.dp).width(274.dp).fillMaxHeight().background(Blocks.Ground).padding(start = 4.dp, top = 4.dp, end = 4.dp, bottom = 4.dp).background(Blocks.Ocean)
+                } else {
+                    Modifier
+                        .padding(start = 10.dp, top = 10.dp, bottom = 10.dp)
+                        .width(190.dp)
+                        .fillMaxHeight()
+                        .clip(panel)
+                        .background(Palette.Panel)
+                        .background(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.09f), 1f to Color.White.copy(alpha = 0.02f)))
+                        .border(1.dp, Palette.GlassEdge, panel)
+                })
                     .focusProperties { exit = { FocusRequester.Cancel } }
                     .focusGroup()
                     .onPreviewKeyEvent { event ->
@@ -287,7 +293,7 @@ fun Shell(
                         }
                     }
                     .padding(start = 10.dp, end = 10.dp, top = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(if (UiSettings.blocks) 3.dp else 2.dp),
+                verticalArrangement = Arrangement.spacedBy(if (UiSettings.blocks) 4.dp else 2.dp),
             ) {
                 Row(Modifier.padding(start = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Avatar(20.dp)
@@ -295,9 +301,9 @@ fun Shell(
                 }
                 Column(
                     Modifier.weight(1f).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (UiSettings.blocks) 4.dp else 2.dp),
                 ) {
-                    Pins.tabOrder.toList().forEach { tab ->
+                    Pins.tabOrder.toList().filter { !(UiSettings.blocks && it == Tab.Live) }.forEach { tab ->
                         MenuItem(
                             label = tab.label,
                             selected = tab == current,
@@ -352,7 +358,7 @@ fun Shell(
                         MenuItem("Needs attention", current == Tab.Attention, Icons.Filled.Warning, Modifier, { onTab(Tab.Attention) })
                         MenuItem("Downloads", current == Tab.Downloads, Icons.Filled.KeyboardArrowDown, Modifier, { onTab(Tab.Downloads) })
                     }
-                    MenuItem("Settings", current == Tab.Settings, tabIcon(Tab.Settings), Modifier, { onTab(Tab.Settings) })
+                    if (!UiSettings.blocks) MenuItem("Settings", current == Tab.Settings, tabIcon(Tab.Settings), Modifier, { onTab(Tab.Settings) })
                 }
                 MenuItem("Sign out", false, null, Modifier, onSignOut)
                 Box(Modifier.height(10.dp))
@@ -368,8 +374,9 @@ val LocalTopBar = androidx.compose.runtime.staticCompositionLocalOf<FocusRequest
 
 /** The Blocks menu bar across the top: the Fancyfin block, one block per page, and the clock. */
 @Composable
-private fun TopBar(current: Tab, onTab: (Tab) -> Unit, barFocus: FocusRequester) {
-    val tabs = Pins.tabOrder.toList().filter { it != Tab.Settings } + Tab.Settings
+private fun TopBar(current: Tab, onTab: (Tab) -> Unit, barFocus: FocusRequester, menuOpen: Boolean, onMenu: () -> Unit) {
+    // Settings takes the old Live TV spot at the end; Menu opens the side panel.
+    val tabs = Pins.tabOrder.toList().filter { it != Tab.Settings && it != Tab.Live } + Tab.Settings
     Row(Modifier.fillMaxWidth().height(54.dp).padding(start = 4.dp, end = 4.dp, top = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(Modifier.width(150.dp).fillMaxHeight().background(Blocks.Tomato), contentAlignment = Alignment.CenterStart) {
             Text("FANCYFIN", color = Blocks.Ember, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, modifier = Modifier.padding(start = 14.dp))
@@ -388,13 +395,18 @@ private fun TopBar(current: Tab, onTab: (Tab) -> Unit, barFocus: FocusRequester)
                 }
             }
         }
+        FocusBox(onClick = onMenu, modifier = Modifier.weight(1f).fillMaxHeight(), shape = RoundedCornerShape(0.dp), focusedScale = 1f, edge = false) {
+            Box(Modifier.fillMaxSize().background(if (menuOpen) Blocks.Cream else Blocks.Charcoal), contentAlignment = Alignment.Center) {
+                Text("MENU", color = if (menuOpen) Blocks.Ember else Blocks.Cream, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+            }
+        }
         ClockPill(Modifier.width(110.dp).fillMaxHeight())
     }
 }
 
 @Composable
 private fun MenuHeading(text: String) {
-    Text(text, color = Palette.TextMuted, fontSize = 10.sp, letterSpacing = 1.2.sp, modifier = Modifier.padding(start = 8.dp, top = 12.dp, bottom = 2.dp))
+    Text(text, color = if (UiSettings.blocks) Blocks.Ice else Palette.TextMuted, fontSize = if (UiSettings.blocks) 12.sp else 10.sp, fontWeight = if (UiSettings.blocks) FontWeight.ExtraBold else null, letterSpacing = 1.2.sp, modifier = Modifier.padding(start = 8.dp, top = if (UiSettings.blocks) 6.dp else 12.dp, bottom = 2.dp))
 }
 
 @Composable
@@ -409,7 +421,7 @@ private fun MenuItem(
     FocusBox(
         onClick = onClick,
         onLongClick = onLongClick,
-        modifier = modifier.fillMaxWidth().height(30.dp),
+        modifier = modifier.fillMaxWidth().height(if (UiSettings.blocks) 34.dp else 30.dp),
         shape = pillShape(),
         focusedScale = 1.02f,
         edge = false,
@@ -433,8 +445,8 @@ private fun MenuItem(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (icon != null) Icon(icon, null, tint = ink, modifier = Modifier.size(13.dp))
                 Text(
-                    label.caps(), color = ink, fontSize = 12.sp, maxLines = 1,
-                    fontWeight = if (selected || focused) FontWeight.SemiBold else FontWeight.Normal,
+                    label.caps(), color = ink, fontSize = if (UiSettings.blocks) 15.sp else 12.sp, maxLines = 1,
+                    fontWeight = if (UiSettings.blocks) FontWeight.ExtraBold else if (selected || focused) FontWeight.SemiBold else FontWeight.Normal,
                 )
             }
         }
