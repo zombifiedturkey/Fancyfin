@@ -627,16 +627,20 @@ fun TitleScreen(
                                 ).joinToString(" · ")
                                 Text(kicker.caps(), color = Blocks.Ice, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(title.caps(), color = Blocks.Cream, fontSize = 30.sp, lineHeight = 29.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                Text(overview ?: "", color = Blocks.Ice, fontSize = 13.sp, lineHeight = 15.sp, maxLines = 5, overflow = TextOverflow.Ellipsis)
-                            }
-                            Row(Modifier.fillMaxWidth().height(54.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                MiniStat("Rating", rating?.let { "%.1f".format(it) } ?: "–", Blocks.Teal, Blocks.Mist, Blocks.Cream, Modifier.weight(1f))
-                                MiniStat("Rated", shown?.officialRating ?: "–", Blocks.Charcoal, Blocks.Sand, Blocks.Cream, Modifier.weight(1f))
-                                if (kind == "tv" && episodes.isNotEmpty()) {
-                                    MiniStat(season?.name ?: "Season", "${episodes.count { it.played }}/${episodes.size}", Blocks.Paper, Blocks.Ink, Blocks.Ink, Modifier.weight(1f))
-                                } else {
-                                    MiniStat("Runtime", runtimeText(minutes) ?: "–", Blocks.Paper, Blocks.Ink, Blocks.Ink, Modifier.weight(1f))
+                                Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.Bottom) {
+                                    val facts = listOfNotNull(
+                                        rating?.let { "Rating" to "%.1f".format(it) },
+                                        shown?.officialRating?.let { "Rated" to it },
+                                        if (kind == "tv" && episodes.isNotEmpty()) (season?.name ?: "Season") to "${episodes.count { it.played }}/${episodes.size}" else runtimeText(minutes)?.let { "Runtime" to it },
+                                    )
+                                    facts.forEach { (label, value) ->
+                                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
+                                            Text(label.caps(), color = Blocks.Ice, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                            Text(value.caps(), color = Blocks.Cream, fontSize = 22.sp, lineHeight = 22.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                                        }
+                                    }
                                 }
+                                Text(overview ?: "", color = Blocks.Ice, fontSize = 13.sp, lineHeight = 15.sp, maxLines = 6, overflow = TextOverflow.Ellipsis)
                             }
                         }
                         Box(Modifier.fillMaxHeight().aspectRatio(16f / 9f).background(Blocks.Soot)) {
