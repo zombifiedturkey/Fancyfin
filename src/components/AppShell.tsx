@@ -1,70 +1,67 @@
 import { Link, Outlet } from "@tanstack/react-router";
 import { useState } from "react";
+import { barBlock } from "./blocks";
+import { Clock } from "./Clock";
 import { PeekHost } from "./PeekPanel";
 import { SearchBox } from "./SearchBox";
+import { SettingsDialog } from "./SettingsDialog";
 import { UserMenu } from "./UserMenu";
 
 const NAV_LINKS = [
-	{ label: "Home", to: "/" as const },
 	{ label: "Movies", to: "/movies" as const },
 	{ label: "TV Shows", to: "/shows" as const },
 ];
 
-const linkBase =
-	"whitespace-nowrap rounded-pill px-3 py-1.5 text-sm transition-colors sm:px-3.5";
-
 export function AppShell() {
 	const [searchOpen, setSearchOpen] = useState(false);
+	const [settingsOpen, setSettingsOpen] = useState(false);
 
 	return (
 		<div className="relative min-h-dvh bg-canvas">
-			<header className="fixed inset-x-0 top-0 z-50">
-				<div className="page-gutter pt-3">
-					<nav
-						aria-label="Primary"
-						className="glass flex h-14 items-center gap-3 rounded-pill pl-4 pr-2.5 sm:gap-6 sm:pl-5"
+			<header className="fixed inset-x-0 top-0 z-50 bg-canvas p-1">
+				<nav aria-label="Primary" className="flex h-[50px] gap-1">
+					<Link
+						to="/movies"
+						aria-label="Fancyfin"
+						className="flex h-full w-32 shrink-0 items-center justify-center bg-tomato text-3xl font-extrabold tracking-tight text-ember sm:w-[150px]"
 					>
+						FANCYFIN
+					</Link>
+
+					{NAV_LINKS.map((item) => (
 						<Link
-							to="/"
-							aria-label="Fancyfin home"
-							className="flex items-center gap-2 text-[15px] font-semibold tracking-tight"
+							key={item.label}
+							to={item.to}
+							className={`${barBlock} flex-1 ${searchOpen ? "hidden lg:flex" : ""}`}
 						>
-							<span
-								aria-hidden
-								className="inline-block size-5 rounded-full bg-linear-to-br from-accent-strong to-accent"
-							/>
-							<span className="hidden sm:inline">Fancyfin</span>
+							{item.label}
 						</Link>
+					))}
 
-						<ul
-							className={`items-center gap-0.5 sm:ml-2 sm:gap-1 ${searchOpen ? "hidden md:flex" : "flex"}`}
-						>
-							{NAV_LINKS.map((item) => (
-								<li key={item.label}>
-									<Link
-										to={item.to}
-										activeOptions={{ exact: item.to === "/" }}
-										className={`${linkBase} text-ink-muted hover:text-ink data-[status=active]:bg-glass-strong data-[status=active]:font-medium data-[status=active]:text-ink`}
-									>
-										{item.label}
-									</Link>
-								</li>
-							))}
-						</ul>
+					<SearchBox onOpenChange={setSearchOpen} />
 
-						<div className="ml-auto flex items-center gap-1">
-							<SearchBox onOpenChange={setSearchOpen} />
-							<UserMenu />
-						</div>
-					</nav>
-				</div>
+					<button
+						type="button"
+						onClick={() => setSettingsOpen(true)}
+						className={`${barBlock} flex-1 cursor-pointer ${searchOpen ? "hidden lg:flex" : "hidden sm:flex"}`}
+					>
+						Settings
+					</button>
+
+					<UserMenu searchOpen={searchOpen} />
+
+					<Clock className="hidden w-[110px] shrink-0 md:flex" />
+				</nav>
 			</header>
 
-			<main>
+			<main className="pt-[var(--nav-height)]">
 				<Outlet />
 			</main>
 
 			<PeekHost />
+			{settingsOpen && (
+				<SettingsDialog onClose={() => setSettingsOpen(false)} />
+			)}
 		</div>
 	);
 }

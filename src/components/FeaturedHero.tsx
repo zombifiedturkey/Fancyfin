@@ -4,12 +4,13 @@ import { useEffect, useState } from "react";
 import { arrForKind, useArrAvailability } from "../lib/arr-queries";
 import type { FeaturedEntry } from "../lib/featured";
 import { formatRuntime, ticksToMinutes } from "../lib/format";
-import { backdropImage, logoImage } from "../lib/images";
+import { backdropImage } from "../lib/images";
 import { usePeek } from "../lib/peek";
 import { updateSettings, useMotionReduced, useSettings } from "../lib/settings";
 import { tmdbImage, useTmdbEnabled } from "../lib/tmdb";
 import { tmdbPeekId } from "../lib/tmdb-detail";
 import { AddToArrButton } from "./AddToArrButton";
+import { btnBlock, btnPrimary } from "./blocks";
 import { Switch } from "./controls";
 import { FadeImage } from "./FadeImage";
 import { PlayButton } from "./PlayButton";
@@ -21,9 +22,6 @@ type FeaturedHeroProps = {
 	entries: FeaturedEntry[];
 	eyebrow: string;
 };
-
-/** Banner heights for the "top banner size" setting. */
-const heroHeight = { full: "min-h-[78dvh]", compact: "min-h-[52dvh]" } as const;
 
 /** The facts shown under the title: year, rating, and runtime or season count. */
 function metaFor(item: BaseItemDto): string[] {
@@ -41,19 +39,18 @@ function metaFor(item: BaseItemDto): string[] {
 }
 
 const arrowButton =
-	"glass absolute top-1/2 z-10 flex size-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-ink opacity-0 shadow-card transition-all hover:scale-110 focus-visible:opacity-100 group-hover/hero:opacity-100 group-focus-within/hero:opacity-100 [@media(hover:none)]:hidden";
+	"absolute top-1/2 z-10 flex h-14 w-10 -translate-y-1/2 cursor-pointer items-center justify-center bg-charcoal text-ink opacity-0 transition-colors hover:bg-tomato hover:text-ember focus-visible:opacity-100 group-hover/hero:opacity-100 group-focus-within/hero:opacity-100 [@media(hover:none)]:hidden";
 
 function Chevron({ direction }: { direction: "left" | "right" }) {
 	return (
 		<svg
 			aria-hidden
 			viewBox="0 0 24 24"
-			className="size-5"
+			className="size-6"
 			fill="none"
 			stroke="currentColor"
-			strokeWidth="2.5"
-			strokeLinecap="round"
-			strokeLinejoin="round"
+			strokeWidth="3"
+			strokeLinecap="square"
 		>
 			<path d={direction === "left" ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"} />
 		</svg>
@@ -91,7 +88,6 @@ export function FeaturedHero({ entries, eyebrow }: FeaturedHeroProps) {
 
 	const owned = "owned" in current ? current.owned : undefined;
 	const discover = "discover" in current ? current.discover : undefined;
-	const logo = owned ? logoImage(owned, 640) : undefined;
 	const title = owned?.Name ?? discover?.title ?? "";
 	const meta = owned
 		? metaFor(owned)
@@ -113,197 +109,160 @@ export function FeaturedHero({ entries, eyebrow }: FeaturedHeroProps) {
 		<section
 			aria-roledescription="carousel"
 			aria-label="Featured"
-			className={`group/hero relative isolate flex ${heroHeight[settings.heroStyle]} items-end overflow-hidden`}
+			className="group/hero px-1"
 			onMouseEnter={() => setPaused(true)}
 			onMouseLeave={() => setPaused(false)}
 			onFocus={() => setPaused(true)}
 			onBlur={() => setPaused(false)}
 		>
-			{/* Backdrops stack on top of each other; only the current one is visible. */}
-			{entries.map((entry, i) => {
-				const src =
-					"owned" in entry
-						? backdropImage(entry.owned, 1920)
-						: tmdbImage(entry.discover.backdrop, "w1280");
-				if (!src) return null;
-				return (
-					<motion.div
-						key={entry.key}
-						aria-hidden
-						className="absolute inset-0 -z-20"
-						initial={false}
-						animate={{ opacity: i === index % count ? 1 : 0 }}
-						transition={{ duration: reduceMotion ? 0 : 1.1, ease: "easeInOut" }}
-					>
-						<FadeImage
-							key={src}
-							src={src}
-							loading={i === 0 ? "eager" : "lazy"}
-							className="size-full object-cover object-top"
-						/>
-					</motion.div>
-				);
-			})}
-
-			{/* Keep text readable on the left and melt the bottom into the page */}
-			<div
-				aria-hidden
-				className="absolute inset-0 -z-10 bg-linear-to-r from-canvas/85 via-canvas/30 to-transparent"
-			/>
-			<div
-				aria-hidden
-				className="absolute inset-x-0 bottom-0 -z-10 h-2/3 bg-linear-to-t from-canvas to-transparent"
-			/>
-
-			<div className="page-gutter w-full pb-20 pt-[calc(var(--nav-height)+4rem)]">
-				<AnimatePresence mode="wait">
-					<motion.div
-						key={current.key}
-						initial={{ opacity: 0, y: 20 }}
-						animate={{ opacity: 1, y: 0 }}
-						exit={{ opacity: 0, y: -8 }}
-						transition={{
-							duration: reduceMotion ? 0 : 0.6,
-							ease: [0.16, 1, 0.3, 1],
-						}}
-						className="max-w-2xl"
-					>
-						<div className="mb-4 flex flex-wrap items-center gap-3">
-							<p className="text-sm font-medium uppercase tracking-[0.2em] text-accent-strong">
+			<div className="grid gap-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+				{/* The info block: ocean, with the title big and the buttons at the bottom. */}
+				<div className="order-2 flex min-h-[18rem] flex-col justify-between bg-ocean p-5 lg:order-1">
+					<AnimatePresence mode="wait">
+						<motion.div
+							key={current.key}
+							initial={{ opacity: 0 }}
+							animate={{ opacity: 1 }}
+							exit={{ opacity: 0 }}
+							transition={{ duration: reduceMotion ? 0 : 0.3 }}
+						>
+							<p className="text-xl font-extrabold text-ice">
 								{popularLabel ?? eyebrow}
+								{discover && " · Not on server"}
 							</p>
-							{discover && (
-								<span className="glass rounded-pill px-3 py-1 text-xs font-semibold text-ink">
-									Not in your library
-								</span>
-							)}
-						</div>
-
-						{logo ? (
-							<FadeImage
-								key={logo}
-								src={logo}
-								alt={title}
-								loading="eager"
-								className="max-h-28 w-auto max-w-full object-contain object-left sm:max-h-36"
-							/>
-						) : (
-							<h1 className="text-4xl font-semibold leading-[1.05] tracking-tight sm:text-6xl">
+							<h1 className="mt-1 text-5xl font-extrabold leading-[0.95] text-ink sm:text-7xl">
 								{title}
 							</h1>
-						)}
-
-						{meta.length > 0 && (
-							<p className="mt-5 text-sm font-medium text-ink-muted">
-								{meta.join("  ·  ")}
+							{meta.length > 0 && (
+								<p className="mt-3 text-2xl font-bold text-ice">
+									{meta.join("  ·  ")}
+								</p>
+							)}
+							{discover && <ReleaseLine key={discover.id} title={discover} />}
+							{genres.length > 0 && <GenreLine genres={genres} />}
+							<p className="mt-3 line-clamp-4 max-w-2xl text-xl font-medium leading-snug text-mist">
+								{overview}
 							</p>
-						)}
-						{discover && <ReleaseLine key={discover.id} title={discover} />}
-						{genres.length > 0 && <GenreLine genres={genres} />}
+						</motion.div>
+					</AnimatePresence>
 
-						<p className="mt-4 line-clamp-3 text-base text-ink/90 sm:text-lg">
-							{overview}
-						</p>
-
-						<div className="mt-8 flex flex-wrap items-center gap-3">
-							{owned ? (
-								<>
-									<PlayButton
-										item={owned}
-										className="flex cursor-pointer items-center gap-2 rounded-pill bg-ink px-6 py-3 text-sm font-semibold text-canvas transition-opacity hover:opacity-90"
-									/>
-									{owned.Id && (
-										<button
-											type="button"
-											onClick={() => owned.Id && peek.open(owned.Id)}
-											className="glass cursor-pointer rounded-pill px-6 py-3 text-sm font-semibold text-ink transition-colors hover:bg-glass-strong"
-										>
-											More info
-										</button>
-									)}
-								</>
-							) : discover ? (
-								<>
-									<AddToArrButton
-										title={discover}
-										variant="hero"
-										onDialogChange={setDialogOpen}
-									/>
+					<div className="mt-5 flex flex-wrap items-center gap-1">
+						{owned ? (
+							<>
+								<PlayButton item={owned} className={btnPrimary} />
+								{owned.Id && (
 									<button
 										type="button"
-										onClick={() =>
-											peek.open(tmdbPeekId(discover.kind, discover.id))
-										}
-										className={
-											arr[arrForKind(discover.kind)]
-												? "glass cursor-pointer rounded-pill px-6 py-3 text-sm font-semibold text-ink transition-colors hover:bg-glass-strong"
-												: "flex cursor-pointer items-center gap-2 rounded-pill bg-ink px-6 py-3 text-sm font-semibold text-canvas transition-opacity hover:opacity-90"
-										}
+										onClick={() => owned.Id && peek.open(owned.Id)}
+										className={btnBlock}
 									>
-										Details
+										More info
 									</button>
-								</>
-							) : null}
-						</div>
-					</motion.div>
-				</AnimatePresence>
-
-				{(count > 1 || showDiscoverToggle) && (
-					<div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4">
-						{count > 1 && (
-							<div className="flex items-center gap-2">
-								{entries.map((entry, i) => (
-									<button
-										key={entry.key}
-										type="button"
-										aria-label={`Show ${"owned" in entry ? (entry.owned.Name ?? `item ${i + 1}`) : entry.discover.title}`}
-										aria-current={i === index % count}
-										onClick={() => setIndex(i)}
-										className={`h-1.5 cursor-pointer rounded-pill transition-all duration-300 ${
-											i === index % count
-												? "w-8 bg-ink"
-												: "w-4 bg-ink/30 hover:bg-ink/60"
-										}`}
-									/>
-								))}
-							</div>
-						)}
-						{showDiscoverToggle && (
-							<Switch
-								checked={settings.featuredDiscover}
-								onChange={(featuredDiscover) =>
-									updateSettings({ featuredDiscover })
-								}
-								className="glass rounded-pill py-1.5 pl-4 pr-1.5"
-							>
-								<span className="pr-2 text-xs font-medium">
-									Show popular titles I don't have
-								</span>
-							</Switch>
-						)}
+								)}
+							</>
+						) : discover ? (
+							<>
+								<AddToArrButton
+									title={discover}
+									variant="hero"
+									onDialogChange={setDialogOpen}
+								/>
+								<button
+									type="button"
+									onClick={() =>
+										peek.open(tmdbPeekId(discover.kind, discover.id))
+									}
+									className={
+										arr[arrForKind(discover.kind)] ? btnBlock : btnPrimary
+									}
+								>
+									Details
+								</button>
+							</>
+						) : null}
 					</div>
-				)}
+				</div>
+
+				{/* The picture: 16:9, backdrops stacked and crossfading. */}
+				<div className="relative order-1 aspect-video overflow-hidden bg-soot lg:order-2">
+					{entries.map((entry, i) => {
+						const src =
+							"owned" in entry
+								? backdropImage(entry.owned, 1920)
+								: tmdbImage(entry.discover.backdrop, "w1280");
+						if (!src) return null;
+						return (
+							<motion.div
+								key={entry.key}
+								aria-hidden
+								className="absolute inset-0"
+								initial={false}
+								animate={{ opacity: i === index % count ? 1 : 0 }}
+								transition={{ duration: reduceMotion ? 0 : 0.8 }}
+							>
+								<FadeImage
+									key={src}
+									src={src}
+									loading={i === 0 ? "eager" : "lazy"}
+									className="size-full object-cover object-top"
+								/>
+							</motion.div>
+						);
+					})}
+					{count > 1 && (
+						<>
+							<button
+								type="button"
+								aria-label="Previous"
+								onClick={() => go(-1)}
+								className={`${arrowButton} left-1`}
+							>
+								<Chevron direction="left" />
+							</button>
+							<button
+								type="button"
+								aria-label="Next"
+								onClick={() => go(1)}
+								className={`${arrowButton} right-1`}
+							>
+								<Chevron direction="right" />
+							</button>
+						</>
+					)}
+				</div>
 			</div>
 
-			{count > 1 && (
-				<>
-					<button
-						type="button"
-						aria-label="Previous"
-						onClick={() => go(-1)}
-						className={`${arrowButton} left-2 sm:left-3`}
-					>
-						<Chevron direction="left" />
-					</button>
-					<button
-						type="button"
-						aria-label="Next"
-						onClick={() => go(1)}
-						className={`${arrowButton} right-2 sm:right-3`}
-					>
-						<Chevron direction="right" />
-					</button>
-				</>
+			{(count > 1 || showDiscoverToggle) && (
+				<div className="mt-1 flex flex-wrap items-stretch gap-1">
+					{count > 1 &&
+						entries.map((entry, i) => (
+							<button
+								key={entry.key}
+								type="button"
+								aria-label={`Show ${"owned" in entry ? (entry.owned.Name ?? `item ${i + 1}`) : entry.discover.title}`}
+								aria-current={i === index % count}
+								onClick={() => setIndex(i)}
+								className={`h-3 w-10 cursor-pointer ${
+									i === index % count
+										? "bg-tomato"
+										: "bg-charcoal hover:bg-stone"
+								}`}
+							/>
+						))}
+					{showDiscoverToggle && (
+						<Switch
+							checked={settings.featuredDiscover}
+							onChange={(featuredDiscover) =>
+								updateSettings({ featuredDiscover })
+							}
+							className="ml-auto bg-charcoal py-1 pl-4 pr-1.5"
+						>
+							<span className="pr-2 text-lg font-bold">
+								Show popular titles I don't have
+							</span>
+						</Switch>
+					)}
+				</div>
 			)}
 		</section>
 	);
@@ -311,21 +270,11 @@ export function FeaturedHero({ entries, eyebrow }: FeaturedHeroProps) {
 
 /** Same footprint as the hero, so the page doesn't jump when the featured items arrive. */
 export function HeroSkeleton() {
-	const { heroStyle } = useSettings();
 	return (
-		<section
-			aria-hidden
-			className={`relative isolate flex ${heroHeight[heroStyle]} items-end overflow-hidden`}
-		>
-			<div className="page-gutter w-full pb-20 pt-[calc(var(--nav-height)+4rem)]">
-				<div className="shimmer h-4 w-40 rounded-pill" />
-				<div className="shimmer mt-5 h-16 w-full max-w-md rounded-card" />
-				<div className="shimmer mt-6 h-4 w-48 rounded-pill" />
-				<div className="shimmer mt-4 h-16 w-full max-w-xl rounded-card" />
-				<div className="mt-8 flex gap-3">
-					<div className="shimmer h-11 w-28 rounded-pill" />
-					<div className="shimmer h-11 w-32 rounded-pill" />
-				</div>
+		<section aria-hidden className="px-1">
+			<div className="grid gap-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+				<div className="shimmer order-2 min-h-[18rem] lg:order-1" />
+				<div className="shimmer order-1 aspect-video lg:order-2" />
 			</div>
 		</section>
 	);

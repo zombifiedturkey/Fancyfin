@@ -1,4 +1,3 @@
-import { motion } from "motion/react";
 import { Aurora } from "./Aurora";
 
 type HeroProps = {
@@ -6,52 +5,19 @@ type HeroProps = {
 	eyebrow?: string;
 };
 
-/** Placeholder hero. In M2 this becomes the featured-item carousel with real backdrops. */
+/** Shown when there is nothing to feature: an empty library, or the request failed. */
 export function Hero({ eyebrow = "A client for Jellyfin" }: HeroProps) {
 	return (
-		<section className="relative isolate flex min-h-[78dvh] items-end overflow-hidden">
-			<Aurora />
-			{/* Fade into the page, like a full-bleed backdrop would */}
-			<div
-				aria-hidden
-				className="absolute inset-x-0 bottom-0 -z-10 h-1/2 bg-linear-to-t from-canvas to-transparent"
-			/>
-
-			<div className="page-gutter w-full pb-16 pt-[calc(var(--nav-height)+4rem)]">
-				<motion.div
-					initial={{ opacity: 0, y: 24 }}
-					animate={{ opacity: 1, y: 0 }}
-					transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
-				>
-					<p className="mb-4 text-sm font-medium uppercase tracking-[0.2em] text-accent-strong">
-						{eyebrow}
-					</p>
-					<h1 className="max-w-3xl text-5xl font-semibold leading-[1.02] tracking-tight sm:text-7xl">
-						Your library,
-						<br />
-						beautifully.
-					</h1>
-					<p className="mt-6 max-w-xl text-lg text-ink-muted">
-						Big artwork, smooth motion, and a cinematic way to browse everything
-						you own.
-					</p>
-					<div className="mt-8 flex flex-wrap items-center gap-3">
-						<button
-							type="button"
-							disabled
-							className="rounded-pill bg-ink px-6 py-3 text-sm font-semibold text-canvas opacity-60"
-						>
-							Play
-						</button>
-						<button
-							type="button"
-							disabled
-							className="glass rounded-pill px-6 py-3 text-sm font-semibold text-ink opacity-60"
-						>
-							More info
-						</button>
-					</div>
-				</motion.div>
+		<section className="relative isolate mx-1 flex min-h-[40dvh] items-end overflow-hidden bg-ocean">
+			<Aurora className="bg-ocean" />
+			<div className="w-full px-5 pb-8 pt-8">
+				<p className="mb-3 text-xl font-extrabold text-ice">{eyebrow}</p>
+				<h1 className="max-w-3xl text-6xl font-extrabold leading-none text-ink sm:text-8xl">
+					Your library.
+				</h1>
+				<p className="mt-4 max-w-xl text-xl font-medium text-ice">
+					Add something to your server and it shows up here.
+				</p>
 			</div>
 		</section>
 	);

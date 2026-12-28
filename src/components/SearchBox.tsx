@@ -1,7 +1,6 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models/base-item-dto";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { hueFor } from "../lib/hue";
 import { posterImage } from "../lib/images";
 import { useMissingResults } from "../lib/missing-queries";
 import { usePeek } from "../lib/peek";
@@ -39,21 +38,15 @@ function Row({
 }) {
 	const title = item.Name ?? "Untitled";
 	const src = posterImage(item, 120);
-	const hue = hueFor(title);
 	return (
 		<li>
 			<button
 				type="button"
 				onClick={onPick}
 				onMouseEnter={onHover}
-				className={`flex w-full cursor-pointer items-center gap-3 rounded-xl p-2 text-left transition-colors ${active ? "bg-white/10" : ""}`}
+				className={`mt-1 flex w-full cursor-pointer items-center gap-3 p-1 text-left ${active ? "bg-ocean" : "bg-soot hover:bg-charcoal"}`}
 			>
-				<span
-					className="relative aspect-[2/3] w-10 shrink-0 overflow-hidden rounded-md border border-glass-border"
-					style={{
-						backgroundImage: `linear-gradient(145deg, hsl(${hue} 45% 28%), hsl(${(hue + 50) % 360} 50% 14%))`,
-					}}
-				>
+				<span className="relative aspect-[2/3] w-10 shrink-0 overflow-hidden bg-charcoal">
 					{src && (
 						<FadeImage
 							key={src}
@@ -63,8 +56,8 @@ function Row({
 					)}
 				</span>
 				<span className="min-w-0">
-					<span className="block truncate text-sm font-medium">{title}</span>
-					<span className="block truncate text-xs text-ink-muted">
+					<span className="block truncate text-xl font-extrabold">{title}</span>
+					<span className="block truncate text-base font-bold text-ink-muted">
 						{detail(item)}
 					</span>
 				</span>
@@ -81,20 +74,14 @@ function MissingRow({
 	title: TmdbTitle;
 	onPick: (title: TmdbTitle) => void;
 }) {
-	const hue = hueFor(title.title);
 	return (
-		<li className="flex items-center gap-3 rounded-xl p-2">
+		<li className="mt-1 flex items-center gap-3 bg-soot p-1">
 			<button
 				type="button"
 				onClick={() => onPick(title)}
 				className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left"
 			>
-				<span
-					className="relative aspect-[2/3] w-10 shrink-0 overflow-hidden rounded-md border border-glass-border"
-					style={{
-						backgroundImage: `linear-gradient(145deg, hsl(${hue} 45% 28%), hsl(${(hue + 50) % 360} 50% 14%))`,
-					}}
-				>
+				<span className="relative aspect-[2/3] w-10 shrink-0 overflow-hidden bg-charcoal">
 					{title.poster && (
 						<FadeImage
 							key={title.poster}
@@ -104,10 +91,10 @@ function MissingRow({
 					)}
 				</span>
 				<span className="min-w-0">
-					<span className="block truncate text-sm font-medium">
+					<span className="block truncate text-xl font-extrabold">
 						{title.title}
 					</span>
-					<span className="block truncate text-xs text-ink-muted">
+					<span className="block truncate text-base font-bold text-ink-muted">
 						{title.kind === "tv" ? "TV show" : "Movie"}
 						{title.year ? ` · ${title.year}` : ""}
 					</span>
@@ -225,33 +212,22 @@ export function SearchBox({
 	};
 
 	const heading =
-		"px-2 pb-1 pt-2 text-xs font-medium uppercase tracking-[0.2em] text-ink-muted";
+		"mt-1 flex h-7 items-center bg-charcoal px-3 text-lg font-extrabold text-ink";
 
 	return (
 		<>
 			<div
 				ref={wrapperRef}
-				className={`flex h-9 items-center overflow-hidden rounded-full transition-[width,background-color] duration-300 ease-out ${open ? "w-40 bg-white/10 sm:w-48 lg:w-64" : "w-9"}`}
+				className={`flex h-[50px] min-w-0 items-stretch ${open ? "flex-[4_1_0%] bg-paper" : "flex-1 bg-charcoal hover:bg-glass-strong"}`}
 			>
 				<button
 					type="button"
 					aria-label={open ? "Close search" : "Search (press /)"}
 					title="Search (press /)"
 					onClick={() => setOpen(!open)}
-					className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-muted transition-colors hover:text-ink"
+					className={`flex shrink-0 cursor-pointer items-center justify-center px-4 text-2xl font-extrabold ${open ? "text-ink-dark" : "w-full text-ink"}`}
 				>
-					<svg
-						aria-hidden
-						viewBox="0 0 24 24"
-						className="size-5"
-						fill="none"
-						stroke="currentColor"
-						strokeWidth="2.2"
-						strokeLinecap="round"
-					>
-						<circle cx="11" cy="11" r="6.5" />
-						<path d="M16 16l4.5 4.5" />
-					</svg>
+					{open ? "✕" : "Search"}
 				</button>
 				<input
 					ref={inputRef}
@@ -264,10 +240,10 @@ export function SearchBox({
 					value={text}
 					onChange={(event) => setText(event.target.value)}
 					onKeyDown={onKeyDown}
-					placeholder="Search"
+					placeholder="Search movies and shows"
 					autoComplete="off"
 					spellCheck={false}
-					className="min-w-0 flex-1 bg-transparent pr-3 text-sm text-ink outline-none placeholder:text-ink-faint"
+					className={`min-w-0 bg-transparent pr-3 text-2xl font-bold text-ink-dark outline-none placeholder:text-ink-dark/50 ${open ? "flex-1" : "hidden"}`}
 				/>
 			</div>
 
@@ -276,7 +252,7 @@ export function SearchBox({
 					<div
 						ref={panelRef}
 						id="search-results"
-						className="glass fixed right-[var(--page-gutter)] top-[76px] z-[60] max-h-[min(34rem,calc(100dvh-6.5rem))] w-[clamp(19rem,26vw,28rem)] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-card p-2 shadow-card"
+						className="fixed right-1 top-[58px] z-[60] max-h-[min(34rem,calc(100dvh-4.5rem))] w-[clamp(19rem,30vw,30rem)] max-w-[calc(100vw-0.5rem)] overflow-y-auto bg-canvas p-1"
 					>
 						{results.isError ? (
 							<p className="p-3 text-sm text-ink-muted">
@@ -285,7 +261,7 @@ export function SearchBox({
 						) : results.isPending ? (
 							<ul aria-hidden className="space-y-2 p-1">
 								{Array.from({ length: 4 }, (_, i) => (
-									<li key={i} className="shimmer h-16 rounded-xl" />
+									<li key={i} className="shimmer h-16" />
 								))}
 							</ul>
 						) : flat.length === 0 && missing.length === 0 ? (

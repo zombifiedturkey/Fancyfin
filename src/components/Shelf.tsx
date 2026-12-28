@@ -5,6 +5,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { rowTitle } from "./blocks";
 
 type ShelfProps = {
 	title: string;
@@ -34,9 +35,9 @@ function Chevron({ direction }: { direction: "left" | "right" }) {
 }
 
 const arrowButton =
-	"glass pointer-events-auto flex size-11 cursor-pointer items-center justify-center rounded-full text-ink shadow-card transition-transform hover:scale-110";
+	"pointer-events-auto flex h-14 w-10 cursor-pointer items-center justify-center bg-charcoal text-ink transition-colors hover:bg-tomato hover:text-ember";
 
-/** A titled horizontal row. It starts on the content edge and scrolls off the right edge. */
+/** A titled horizontal row. A charcoal title block, then tiles with 4px gaps that scroll off the right edge. */
 export function Shelf({ title, action, toolbar, children }: ShelfProps) {
 	const scroller = useRef<HTMLDivElement>(null);
 	const [edges, setEdges] = useState({ left: false, right: false });
@@ -76,27 +77,25 @@ export function Shelf({ title, action, toolbar, children }: ShelfProps) {
 	};
 
 	return (
-		<section aria-label={title} className="mt-6 first:mt-0">
-			<div className="content-column flex items-baseline justify-between gap-4">
-				<h2 className="text-xl font-semibold tracking-tight">{title}</h2>
+		<section aria-label={title} className="mt-1 first:mt-0">
+			<div className="flex gap-1 px-1">
+				<h2 className={`${rowTitle} min-w-0 flex-1 truncate`}>{title}</h2>
 				{action}
 			</div>
-			{toolbar && <div className="content-column mt-4">{toolbar}</div>}
+			{toolbar && <div className="mt-1 px-1">{toolbar}</div>}
 
-			<div className="group/shelf relative">
-				{/* Vertical padding leaves room for the hover scale and shadow so they are not clipped. */}
+			<div className="group/shelf @container relative mt-1">
 				<div
 					ref={scroller}
 					onScroll={updateEdges}
-					className="hide-scrollbar content-inset overflow-x-auto py-6"
+					className="hide-scrollbar -my-1 overflow-x-auto px-1 py-1"
 				>
-					<ul className="flex w-max gap-4 sm:gap-5">{children}</ul>
+					<ul className="flex w-max gap-1">{children}</ul>
 				</div>
 
-				{/* Arrows sit over the artwork area at each edge. They appear when you hover the row
-				    and are left out on touch screens, where swiping already works. */}
+				{/* Arrows appear when you hover the row. Touch screens swipe instead. */}
 				{edges.left && (
-					<div className="pointer-events-none absolute inset-y-6 bottom-16 left-0 flex w-20 items-center justify-start bg-linear-to-r from-canvas/70 to-transparent pl-3 opacity-0 transition-opacity group-focus-within/shelf:opacity-100 group-hover/shelf:opacity-100 [@media(hover:none)]:hidden">
+					<div className="pointer-events-none absolute left-1 top-[30%] opacity-0 transition-opacity group-focus-within/shelf:opacity-100 group-hover/shelf:opacity-100 [@media(hover:none)]:hidden">
 						<button
 							type="button"
 							aria-label={`Scroll ${title} left`}
@@ -108,7 +107,7 @@ export function Shelf({ title, action, toolbar, children }: ShelfProps) {
 					</div>
 				)}
 				{edges.right && (
-					<div className="pointer-events-none absolute inset-y-6 bottom-16 right-0 flex w-20 items-center justify-end bg-linear-to-l from-canvas/70 to-transparent pr-3 opacity-0 transition-opacity group-focus-within/shelf:opacity-100 group-hover/shelf:opacity-100 [@media(hover:none)]:hidden">
+					<div className="pointer-events-none absolute right-1 top-[30%] opacity-0 transition-opacity group-focus-within/shelf:opacity-100 group-hover/shelf:opacity-100 [@media(hover:none)]:hidden">
 						<button
 							type="button"
 							aria-label={`Scroll ${title} right`}

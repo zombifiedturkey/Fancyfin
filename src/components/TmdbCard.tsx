@@ -1,4 +1,3 @@
-import { hueFor } from "../lib/hue";
 import { usePeek } from "../lib/peek";
 import { type TmdbTitle, tmdbImage } from "../lib/tmdb";
 import { tmdbPeekId } from "../lib/tmdb-detail";
@@ -11,20 +10,20 @@ import { FadeImage } from "./FadeImage";
  */
 export function TmdbCard({ title }: { title: TmdbTitle }) {
 	const peek = usePeek();
-	const hue = hueFor(title.title);
 	return (
 		<div>
 			<button
 				type="button"
 				onClick={() => peek.open(tmdbPeekId(title.kind, title.id))}
-				className="group/poster block w-full cursor-pointer text-left"
+				className="block w-full cursor-pointer text-left outline-4 outline-offset-0 outline-transparent hover:outline-tomato"
 			>
-				<div
-					className="relative aspect-[2/3] overflow-hidden rounded-card border border-glass-border shadow-card transition-transform duration-300 group-hover/poster:-translate-y-1.5 group-focus-visible/poster:-translate-y-1.5"
-					style={{
-						backgroundImage: `linear-gradient(145deg, hsl(${hue} 45% 28%), hsl(${(hue + 50) % 360} 50% 14%))`,
-					}}
-				>
+				<div className="relative aspect-[2/3] overflow-hidden bg-soot">
+					<span
+						aria-hidden
+						className="absolute inset-0 flex items-end p-3 text-2xl font-extrabold leading-none text-ink/40"
+					>
+						{title.title}
+					</span>
 					{title.poster && (
 						<FadeImage
 							key={title.poster}
@@ -33,16 +32,20 @@ export function TmdbCard({ title }: { title: TmdbTitle }) {
 							className="absolute inset-0 size-full object-cover"
 						/>
 					)}
-					<span className="glass absolute left-2 top-2 rounded-pill px-2 py-0.5 text-[11px] font-semibold">
+					<span className="absolute left-1 top-1 bg-ink-dark px-2 text-lg font-extrabold text-ink">
 						{title.kind === "tv" ? "Series" : "Movie"}
 					</span>
 				</div>
-				<p className="mt-3 truncate text-sm font-medium">{title.title}</p>
-				{title.year && (
-					<p className="truncate text-xs text-ink-muted">{title.year}</p>
-				)}
+				<div className="mt-1 min-h-14 bg-charcoal px-3 py-1.5">
+					<p className="truncate text-xl font-extrabold leading-tight text-ink">
+						{title.title}
+					</p>
+					<p className="truncate text-base font-bold leading-tight text-warn">
+						{title.year ? `${title.year} · ` : ""}Not on server
+					</p>
+				</div>
 			</button>
-			<div className="mt-2.5">
+			<div className="mt-1">
 				<AddToArrButton title={title} variant="card" />
 			</div>
 		</div>

@@ -29,7 +29,7 @@ export function MediaShelf({
 				{Array.from({ length: 8 }, (_, i) => (
 					<li key={i} className={`${width} shrink-0`}>
 						<div
-							className={`shimmer rounded-card border border-glass-border ${
+							className={`shimmer ${
 								variant === "poster" ? "aspect-[2/3]" : "aspect-video"
 							}`}
 						/>
@@ -42,7 +42,7 @@ export function MediaShelf({
 	if (isError) {
 		return (
 			<Shelf title={title} action={action}>
-				<li className="text-sm text-ink-muted">
+				<li className="bg-charcoal px-4 py-3 text-xl font-bold text-ink-muted">
 					Couldn't load this row. Try refreshing.
 				</li>
 			</Shelf>
@@ -54,9 +54,9 @@ export function MediaShelf({
 
 	return (
 		<Shelf title={title} action={action}>
-			{visible.map((item) => (
+			{visible.map((item, i) => (
 				<li key={item.Id} className={`${width} shrink-0`}>
-					<MediaCard item={item} variant={variant} />
+					<MediaCard item={item} variant={variant} index={i} />
 				</li>
 			))}
 		</Shelf>

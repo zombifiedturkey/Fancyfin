@@ -1,6 +1,6 @@
 import { useParams } from "@tanstack/react-router";
+import { rowTitle } from "../components/blocks";
 import { FeaturedHero, HeroSkeleton } from "../components/FeaturedHero";
-import { GenreLink } from "../components/GenreLink";
 import { KindNav } from "../components/KindNav";
 import { LibraryGrid } from "../components/LibraryGrid";
 import { MediaShelf } from "../components/MediaShelf";
@@ -12,10 +12,7 @@ import {
 	type ShelfKey,
 	type ShelfSpec,
 } from "../lib/library";
-import { useGenres, useShelf } from "../lib/queries";
-
-/** How many genre rows the browse page shows. The Genres menu lists them all. */
-const GENRE_ROWS = 8;
+import { useResumeItems, useShelf } from "../lib/queries";
 
 function Shelf({
 	kind,
@@ -40,29 +37,7 @@ function Shelf({
 	);
 }
 
-function GenreRow({ kind, genre }: { kind: LibraryKind; genre: string }) {
-	const shelf = useShelf(kind, SHELVES.recent, genre);
-	return (
-		<MediaShelf
-			title={genre}
-			variant="poster"
-			items={shelf.data}
-			isLoading={shelf.isPending}
-			isError={shelf.isError}
-			action={
-				<GenreLink
-					kind={kind}
-					genre={genre}
-					className="text-sm font-medium text-ink-muted transition-colors hover:text-ink"
-				>
-					See all
-				</GenreLink>
-			}
-		/>
-	);
-}
-
-/** The carousel at the top of a browse page, or a plain title if there's nothing to feature. */
+/** The carousel at the top of a browse page, or a plain title block if there's nothing to feature. */
 function BrowseHero({ kind, genre }: { kind: LibraryKind; genre?: string }) {
 	const copy = LIBRARY_COPY[kind];
 	const featured = useFeatured({ kind, genre });
@@ -77,19 +52,19 @@ function BrowseHero({ kind, genre }: { kind: LibraryKind; genre?: string }) {
 		);
 	}
 	return (
-		<div className="content-column pt-[calc(var(--nav-height)+5.5rem)] pb-4">
-			<h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">
+		<div className="mx-1 bg-ocean p-5">
+			<h1 className="text-6xl font-extrabold leading-none text-ink">
 				{genre ?? copy.title}
 			</h1>
 		</div>
 	);
 }
 
-/** Hero first, with the Browse / Library / Genres bar floating over its top-left corner. */
+/** The Browse / Library / Genres bar, then the hero. */
 function PageTop({ kind, genre }: { kind: LibraryKind; genre?: string }) {
 	return (
-		<div className="relative">
-			<div className="page-gutter absolute inset-x-0 top-[calc(var(--nav-height)+1.25rem)] z-20">
+		<div>
+			<div className="px-1 pb-1">
 				<KindNav kind={kind} genre={genre} />
 			</div>
 			<BrowseHero kind={kind} genre={genre} />
@@ -100,18 +75,35 @@ function PageTop({ kind, genre }: { kind: LibraryKind; genre?: string }) {
 const PRESETS: ShelfKey[] = ["recent", "released", "rated"];
 
 function Browse({ kind }: { kind: LibraryKind }) {
-	const genres = useGenres(kind);
+	const copy = LIBRARY_COPY[kind];
+	const resume = useResumeItems();
+	const hasResume = (resume.data ?? []).some(
+		(item) => (kind === "movies") === (item.Type === "Movie"),
+	);
 
 	return (
 		<>
 			<PageTop kind={kind} />
-			<div className="relative z-10 -mt-6 pb-24">
-				{PRESETS.map((key) => (
-					<Shelf key={key} kind={kind} spec={SHELVES[key]} />
-				))}
-				{(genres.data ?? []).slice(0, GENRE_ROWS).map((genre) => (
-					<GenreRow key={genre} kind={kind} genre={genre} />
-				))}
+			<div className="mt-1 pb-24">
+				<Shelf kind={kind} spec={SHELVES.recent} />
+				{hasResume && (
+					<MediaShelf
+						title="Continue watching"
+						variant="landscape"
+						isLoading={false}
+						isError={false}
+						items={(resume.data ?? []).filter(
+							(item) => (kind === "movies") === (item.Type === "Movie"),
+						)}
+					/>
+				)}
+				<Shelf kind={kind} spec={SHELVES.rated} title="Popular" />
+				<section className="mt-1">
+					<h2 className={`${rowTitle} mx-1`}>All {copy.noun}s</h2>
+					<div className="mt-1 px-1">
+						<LibraryGrid kind={kind} />
+					</div>
+				</section>
 			</div>
 		</>
 	);
@@ -123,7 +115,7 @@ function GenrePage({ kind, genre }: { kind: LibraryKind; genre: string }) {
 	return (
 		<>
 			<PageTop kind={kind} genre={genre} />
-			<div className="relative z-10 -mt-6 pb-24">
+			<div className="mt-1 pb-24">
 				{PRESETS.map((key) => (
 					<Shelf
 						key={key}
@@ -133,11 +125,13 @@ function GenrePage({ kind, genre }: { kind: LibraryKind; genre: string }) {
 						title={`${SHELVES[key].label} in ${genre}`}
 					/>
 				))}
-				<section className="content-column mt-10">
-					<h2 className="mb-4 text-xl font-semibold tracking-tight">
+				<section className="mt-1">
+					<h2 className={`${rowTitle} mx-1`}>
 						All {genre} {copy.noun}s
 					</h2>
-					<LibraryGrid kind={kind} fixedGenre={genre} />
+					<div className="mt-1 px-1">
+						<LibraryGrid kind={kind} fixedGenre={genre} />
+					</div>
 				</section>
 			</div>
 		</>

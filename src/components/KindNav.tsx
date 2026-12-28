@@ -6,8 +6,8 @@ import { useGenres } from "../lib/queries";
 import { GenreLink } from "./GenreLink";
 
 const pill =
-	"cursor-pointer rounded-pill px-4 py-2 text-sm font-medium transition-colors";
-const tab = `${pill} glass text-ink-muted hover:text-ink data-[status=active]:bg-ink data-[status=active]:text-canvas`;
+	"flex h-9 cursor-pointer items-center justify-center whitespace-nowrap px-5 text-xl font-extrabold transition-colors";
+const tab = `${pill} bg-charcoal text-ink hover:bg-glass-strong data-[status=active]:bg-ink data-[status=active]:text-ember`;
 
 function GenresMenu({
 	kind,
@@ -46,7 +46,9 @@ function GenresMenu({
 				aria-haspopup="true"
 				onClick={() => setOpen((value) => !value)}
 				className={`${pill} ${
-					current ? "bg-ink text-canvas" : "glass text-ink-muted hover:text-ink"
+					current
+						? "bg-ink text-ember"
+						: "bg-charcoal text-ink hover:bg-glass-strong"
 				}`}
 			>
 				{current ?? "Genres"} <span aria-hidden>▾</span>
@@ -55,14 +57,16 @@ function GenresMenu({
 			<AnimatePresence>
 				{open && (
 					<motion.div
-						initial={{ opacity: 0, y: -6, scale: 0.98 }}
-						animate={{ opacity: 1, y: 0, scale: 1 }}
-						exit={{ opacity: 0, y: -6, scale: 0.98 }}
+						initial={{ opacity: 0 }}
+						animate={{ opacity: 1 }}
+						exit={{ opacity: 0 }}
 						transition={{ duration: 0.15 }}
-						className="absolute left-0 top-full z-30 mt-2 max-h-[60dvh] w-[min(34rem,calc(100vw-2rem))] overflow-y-auto rounded-card border border-glass-border bg-canvas-raised/95 p-3 shadow-card backdrop-blur-xl"
+						className="absolute left-0 top-full z-30 mt-1 max-h-[60dvh] w-[min(34rem,calc(100vw-2rem))] overflow-y-auto bg-canvas p-1"
 					>
 						{genres.isPending ? (
-							<p className="p-2 text-sm text-ink-muted">Loading genres…</p>
+							<p className="bg-charcoal p-3 text-xl font-bold text-ink-muted">
+								Loading genres…
+							</p>
 						) : genres.data && genres.data.length > 0 ? (
 							<ul className="grid grid-cols-2 gap-1 sm:grid-cols-3">
 								{genres.data.map((genre) => (
@@ -71,8 +75,10 @@ function GenresMenu({
 											kind={kind}
 											genre={genre}
 											onClick={() => setOpen(false)}
-											className={`block rounded-lg px-3 py-2 text-sm transition-colors hover:bg-glass-strong ${
-												genre === current ? "text-accent-strong" : "text-ink"
+											className={`block px-3 py-2 text-xl font-bold transition-colors ${
+												genre === current
+													? "bg-tomato text-ember"
+													: "bg-charcoal text-ink hover:bg-glass-strong"
 											}`}
 										>
 											{genre}
@@ -81,7 +87,9 @@ function GenresMenu({
 								))}
 							</ul>
 						) : (
-							<p className="p-2 text-sm text-ink-muted">No genres found.</p>
+							<p className="bg-charcoal p-3 text-xl font-bold text-ink-muted">
+								No genres found.
+							</p>
 						)}
 					</motion.div>
 				)}
@@ -102,7 +110,7 @@ export function KindNav({
 	return (
 		<nav
 			aria-label={LIBRARY_COPY[kind].title}
-			className="flex flex-wrap items-center gap-2"
+			className="flex flex-wrap items-center gap-1"
 		>
 			{kind === "movies" ? (
 				<>

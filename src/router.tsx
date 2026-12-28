@@ -3,6 +3,7 @@ import {
 	createRoute,
 	createRouter,
 	Outlet,
+	redirect,
 } from "@tanstack/react-router";
 import { AppLayout } from "./routes/AppLayout";
 import { AttentionPage } from "./routes/Attention";
@@ -12,7 +13,6 @@ import {
 	ShowsBrowsePage,
 	ShowsGenrePage,
 } from "./routes/Browse";
-import { Home } from "./routes/Home";
 import { ItemPage } from "./routes/Item";
 import { MoviesLibraryPage, ShowsLibraryPage } from "./routes/Library";
 import { Login } from "./routes/Login";
@@ -52,7 +52,9 @@ const appRoute = createRoute({
 const homeRoute = createRoute({
 	getParentRoute: () => appRoute,
 	path: "/",
-	component: Home,
+	beforeLoad: () => {
+		throw redirect({ to: "/movies" });
+	},
 });
 
 const moviesRoute = createRoute({

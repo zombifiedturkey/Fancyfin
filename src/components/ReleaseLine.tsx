@@ -5,12 +5,14 @@ import type { TmdbTitle } from "../lib/tmdb";
 /** The status, and when it is expected on streaming or disc. */
 export function ReleasePill({ release }: { release: ReleaseInfo }) {
 	return (
-		<p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
-			<span className="glass rounded-pill px-3 py-1 font-semibold text-ink">
+		<p className="mt-2 flex flex-wrap items-center gap-1 text-lg">
+			<span className="bg-tomato px-3 font-extrabold text-ember">
 				{release.status}
 			</span>
 			{release.detail && (
-				<span className="font-medium text-ink-muted">{release.detail}</span>
+				<span className="bg-ember px-3 font-bold text-ink">
+					{release.detail}
+				</span>
 			)}
 		</p>
 	);
@@ -20,7 +22,7 @@ export function ReleasePill({ release }: { release: ReleaseInfo }) {
 export function GenreLine({ genres }: { genres: string[] }) {
 	if (genres.length === 0) return null;
 	return (
-		<p className="mt-1 text-sm font-medium text-ink/80">
+		<p className="mt-1 text-xl font-bold text-ice">
 			{genres.slice(0, 3).join(", ")}
 		</p>
 	);

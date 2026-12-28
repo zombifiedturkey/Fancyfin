@@ -16,11 +16,11 @@ import { useGenres, useLibraryItems } from "../lib/queries";
 import { MediaCard } from "./MediaCard";
 
 const selectClass =
-	"glass cursor-pointer rounded-pill px-4 py-2 text-sm text-ink outline-none";
+	"h-9 cursor-pointer bg-charcoal px-4 text-xl font-extrabold text-ink outline-none";
 
 /** The grid shape for poster cards: as many columns as fit. */
 const gridClass =
-	"grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-x-4 gap-y-8 sm:gap-x-5";
+	"grid grid-cols-2 gap-1 sm:grid-cols-4 lg:grid-cols-6 2xl:grid-cols-8";
 
 export function LibraryGrid({
 	kind,
@@ -81,15 +81,15 @@ export function LibraryGrid({
 
 	return (
 		<div>
-			<p className="h-5 text-sm text-ink-muted">
+			<p className="flex h-9 items-center bg-charcoal px-3 text-xl font-bold text-ink-muted">
 				{total !== undefined &&
 					`${total.toLocaleString()} ${copy.noun}${total === 1 ? "" : "s"}${
 						filtered ? " match" : ""
 					}`}
 			</p>
 
-			<div className="mt-4 flex flex-wrap items-center gap-3">
-				<div className="flex items-center gap-2">
+			<div className="mt-1 flex flex-wrap items-stretch gap-1">
+				<div className="flex items-stretch gap-1">
 					<select
 						aria-label="Sort by"
 						className={selectClass}
@@ -107,7 +107,7 @@ export function LibraryGrid({
 					</select>
 					<button
 						type="button"
-						className="glass size-9 cursor-pointer rounded-pill text-sm"
+						className="size-9 cursor-pointer bg-charcoal text-xl font-extrabold text-ink hover:bg-glass-strong"
 						aria-label={
 							prefs.descending ? "Sorted descending" : "Sorted ascending"
 						}
@@ -118,17 +118,17 @@ export function LibraryGrid({
 					</button>
 				</div>
 
-				<div className="flex flex-wrap items-center gap-2">
+				<div className="flex flex-wrap items-stretch gap-1">
 					{FILTER_OPTIONS.map((option) => (
 						<button
 							key={option.key}
 							type="button"
 							aria-pressed={prefs.filter === option.key}
 							onClick={() => update({ filter: option.key as WatchFilter })}
-							className={`cursor-pointer rounded-pill px-4 py-2 text-sm font-medium transition-colors ${
+							className={`h-9 cursor-pointer px-4 text-xl font-extrabold transition-colors ${
 								prefs.filter === option.key
-									? "bg-ink text-canvas"
-									: "glass text-ink-muted hover:text-ink"
+									? "bg-ink text-ember"
+									: "bg-charcoal text-ink hover:bg-glass-strong"
 							}`}
 						>
 							{option.label}
@@ -153,31 +153,31 @@ export function LibraryGrid({
 				)}
 			</div>
 
-			<div className="mt-8">
+			<div className="mt-1">
 				{query.isPending ? (
 					<ul className={gridClass} aria-hidden>
 						{Array.from({ length: 24 }, (_, i) => (
 							<li key={i}>
-								<div className="shimmer aspect-[2/3] rounded-card border border-glass-border" />
+								<div className="shimmer aspect-[2/3]" />
 							</li>
 						))}
 					</ul>
 				) : query.isError && items.length === 0 ? (
-					<div className="py-16">
-						<p className="text-ink-muted">
+					<div>
+						<p className="bg-charcoal p-3 text-xl font-bold text-ink-muted">
 							Couldn't load your {copy.title.toLowerCase()}.
 						</p>
 						<button
 							type="button"
-							className="glass mt-4 cursor-pointer rounded-pill px-5 py-2 text-sm font-medium"
+							className="mt-1 h-9 cursor-pointer bg-tomato px-5 text-xl font-extrabold text-ember"
 							onClick={() => void query.refetch()}
 						>
 							Try again
 						</button>
 					</div>
 				) : items.length === 0 ? (
-					<div className="py-16">
-						<p className="text-ink-muted">
+					<div>
+						<p className="bg-charcoal p-3 text-xl font-bold text-ink-muted">
 							{filtered
 								? `No ${copy.noun}s match these filters.`
 								: `No ${copy.noun}s in your library yet.`}
@@ -185,7 +185,7 @@ export function LibraryGrid({
 						{filtered && (
 							<button
 								type="button"
-								className="glass mt-4 cursor-pointer rounded-pill px-5 py-2 text-sm font-medium"
+								className="mt-1 h-9 cursor-pointer bg-tomato px-5 text-xl font-extrabold text-ember"
 								onClick={() =>
 									update({ filter: "all", genre: fixedGenre ?? "" })
 								}
@@ -200,9 +200,9 @@ export function LibraryGrid({
 							isPlaceholderData ? "opacity-50" : "opacity-100"
 						}`}
 					>
-						{items.map((item) => (
+						{items.map((item, i) => (
 							<li key={item.Id}>
-								<MediaCard item={item} variant="poster" />
+								<MediaCard item={item} variant="poster" index={i} />
 							</li>
 						))}
 					</ul>
@@ -210,7 +210,9 @@ export function LibraryGrid({
 
 				<div ref={sentinel} aria-hidden className="h-px" />
 				{isFetchingNextPage && (
-					<p className="mt-8 text-sm text-ink-muted">Loading more…</p>
+					<p className="mt-1 bg-charcoal p-3 text-xl font-bold text-ink-muted">
+						Loading more…
+					</p>
 				)}
 			</div>
 		</div>

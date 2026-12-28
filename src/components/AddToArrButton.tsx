@@ -13,16 +13,16 @@ import type { TmdbTitle } from "../lib/tmdb";
 import { AddToArrDialog } from "./AddToArrDialog";
 
 const styles = {
-	hero: "flex cursor-pointer items-center gap-2 rounded-pill bg-ink px-6 py-3 text-sm font-semibold text-canvas transition-opacity hover:opacity-90 disabled:cursor-default disabled:opacity-60",
-	row: "glass flex shrink-0 cursor-pointer items-center gap-1.5 rounded-pill px-3 py-1.5 text-xs font-semibold text-ink transition-colors hover:bg-glass-strong disabled:cursor-default disabled:opacity-70",
-	card: "glass flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-pill px-3 py-1.5 text-xs font-semibold text-ink transition-colors hover:bg-glass-strong disabled:cursor-default disabled:opacity-70",
+	hero: "inline-flex h-11 cursor-pointer items-center gap-2 bg-ink px-6 text-xl font-extrabold text-ember transition-colors hover:bg-paper disabled:cursor-default disabled:opacity-60",
+	row: "flex h-8 shrink-0 cursor-pointer items-center gap-1.5 bg-charcoal px-3 text-lg font-extrabold text-ink transition-colors hover:bg-glass-strong disabled:cursor-default disabled:opacity-70",
+	card: "flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 bg-charcoal px-3 text-lg font-extrabold text-ink transition-colors hover:bg-glass-strong disabled:cursor-default disabled:opacity-70",
 } as const;
 
-/** A green box with a tick: the title is already in Radarr or Sonarr. */
+/** A teal block with a tick: the title is already in Radarr or Sonarr. */
 const addedStyles = {
-	hero: "flex items-center gap-2 rounded-pill border border-success/50 bg-success/20 px-6 py-3 text-sm font-semibold text-success backdrop-blur-md",
-	row: "flex shrink-0 items-center gap-1.5 rounded-pill border border-success/50 bg-success/20 px-3 py-1.5 text-xs font-semibold text-success backdrop-blur-md",
-	card: "flex w-full items-center justify-center gap-1.5 rounded-pill border border-success/50 bg-success/20 px-3 py-1.5 text-xs font-semibold text-success backdrop-blur-md",
+	hero: "inline-flex h-11 items-center gap-2 bg-teal px-6 text-xl font-extrabold text-mist",
+	row: "flex h-8 shrink-0 items-center gap-1.5 bg-teal px-3 text-lg font-extrabold text-mist",
+	card: "flex h-9 w-full items-center justify-center gap-1.5 bg-teal px-3 text-lg font-extrabold text-mist",
 } as const;
 
 type AddToArrButtonProps = {
