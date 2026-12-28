@@ -662,31 +662,33 @@ fun BrowseScreen(
             // Fetch the slow parts side by side instead of one after another.
             val indexJob = async { try { client.serverIndex() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyMap() } }
             val trendingJob = async { try { client.trending(trendingKind) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null } }
-            val index = indexJob.await()
-            val trending = trendingJob.await()
-            val popular = if (!trending.isNullOrEmpty()) {
-                trending.map { discoverEntry(it, index) }
-            } else {
-                // TMDB isn't set up in Fancyfin yet: feature what's newest on the server instead.
-                client.library(types, "DateCreated", true, limit = 12).map { itemEntry(it, client) }
-            }
             val popularTitle = when (tab) {
                 Tab.Movies -> "Popular movies"
                 Tab.Shows -> "Popular shows"
                 else -> "Popular right now"
             }
-            if (popular.isNotEmpty()) {
-                add(HeroSection(popularTitle, popular))
-                val first = popular.first()
+            suspend fun focusFirst(first: HeroEntry) {
                 if (fresh) {
                     wallpaper = if (first.backdrop?.contains("image.tmdb.org") == true) smallTmdb(first.backdrop) else first.onServer?.let { client.backdrop(it, 96) }
                     state.focused = first
                 }
             }
-            loading = false
-
-            // TV Shows: the episodes that have aired most recently, from what's on your server (nothing unaired).
-            if (tab == Tab.Shows) {
+            suspend fun addPopular() {
+                val index = indexJob.await()
+                val trending = trendingJob.await()
+                val popular = if (!trending.isNullOrEmpty()) {
+                    trending.map { discoverEntry(it, index) }
+                } else {
+                    // TMDB isn't set up in Fancyfin yet: feature what's newest on the server instead.
+                    client.library(types, "DateCreated", true, limit = 12).map { itemEntry(it, client) }
+                }
+                if (popular.isNotEmpty()) {
+                    add(HeroSection(popularTitle, popular))
+                    if (acc.size == 1) focusFirst(popular.first())
+                }
+            }
+            suspend fun addRecentlyAired() {
+                // TV Shows: the episodes that have aired most recently, from what's on your server (nothing unaired).
                 val now = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", java.util.Locale.US)
                     .apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }.format(java.util.Date())
                 val aired = try {
@@ -696,30 +698,57 @@ fun BrowseScreen(
                 }
                 if (aired.isNotEmpty()) add(HeroSection("Recently released episodes", aired.map { itemEntry(it, client) }))
             }
-
-            val resume = client.resume().filter { if (tab == Tab.Movies) it.isMovie else if (tab == Tab.Shows) it.isEpisode else true }
-            if (tab == Tab.Home) WatchNext.publish(context, client, resume)
-            if (resume.isNotEmpty()) add(HeroSection("Continue watching", resume.map { itemEntry(it, client) }, playDirect = true))
-
-            if (tab != Tab.Movies && UiSettings.showUpNext) {
-                val resumeIds = resume.map { it.id }.toSet()
-                val next = client.nextUp().filter { it.id !in resumeIds }
-                if (next.isNotEmpty()) add(HeroSection("Up next", next.map { itemEntry(it, client) }))
+            suspend fun addRecent() {
+                val recent = client.library(types, "DateCreated", true, limit = 15)
+                if (recent.isNotEmpty()) {
+                    val entries = recent.map { itemEntry(it, client) }
+                    add(HeroSection("Recently added", entries))
+                    if (acc.size == 1) focusFirst(entries.first())
+                }
+            }
+            suspend fun addResume(): List<Item> {
+                val resume = client.resume().filter { if (tab == Tab.Movies) it.isMovie else if (tab == Tab.Shows) it.isEpisode else true }
+                if (tab == Tab.Home) WatchNext.publish(context, client, resume)
+                if (resume.isNotEmpty()) {
+                    val entries = resume.map { itemEntry(it, client) }
+                    add(HeroSection("Continue watching", entries, playDirect = true))
+                    if (acc.size == 1) focusFirst(entries.first())
+                }
+                return resume
+            }
+            suspend fun addUpNext(resume: List<Item>) {
+                if (tab != Tab.Movies && UiSettings.showUpNext) {
+                    val resumeIds = resume.map { it.id }.toSet()
+                    val next = client.nextUp().filter { it.id !in resumeIds }
+                    if (next.isNotEmpty()) add(HeroSection("Up next", next.map { itemEntry(it, client) }))
+                }
             }
 
-            val recent = client.library(types, "DateCreated", true, limit = 15)
-            if (recent.isNotEmpty()) add(HeroSection("Recently added", recent.map { itemEntry(it, client) }))
-
-            // Every genre on your server: the popular ones first, the rest A to Z.
-            val onServerGenres = client.genres(types)
-            val ordered = POPULAR_GENRES.mapNotNull { p -> onServerGenres.firstOrNull { it.equals(p, ignoreCase = true) } } +
-                onServerGenres.filter { g -> POPULAR_GENRES.none { it.equals(g, ignoreCase = true) } }.sorted()
-            if (ordered.isNotEmpty()) {
-                val pick = ordered[state.genreIndex.coerceIn(0, ordered.size - 1)]
-                if (state.genreEntries[pick] == null) {
-                    state.genreEntries[pick] = client.byGenre(pick, types, 10).map { itemEntry(it, client) } + moreEntry(pick)
+            if (tab == Tab.Home) {
+                addPopular()
+                loading = false
+                val resume = addResume()
+                addUpNext(resume)
+                addRecent()
+                // Every genre on your server: the popular ones first, the rest A to Z.
+                val onServerGenres = client.genres(types)
+                val ordered = POPULAR_GENRES.mapNotNull { p -> onServerGenres.firstOrNull { it.equals(p, ignoreCase = true) } } +
+                    onServerGenres.filter { g -> POPULAR_GENRES.none { it.equals(g, ignoreCase = true) } }.sorted()
+                if (ordered.isNotEmpty()) {
+                    val pick = ordered[state.genreIndex.coerceIn(0, ordered.size - 1)]
+                    if (state.genreEntries[pick] == null) {
+                        state.genreEntries[pick] = client.byGenre(pick, types, 10).map { itemEntry(it, client) } + moreEntry(pick)
+                    }
+                    add(HeroSection("", emptyList(), genreList = ordered))
                 }
-                add(HeroSection("", emptyList(), genreList = ordered))
+            } else {
+                // Movies and TV Shows: Recently added, Continue watching, Popular, then every title as a grid.
+                addRecent()
+                loading = false
+                val resume = addResume()
+                addUpNext(resume)
+                addPopular()
+                if (tab == Tab.Shows) addRecentlyAired()
             }
             if (!fresh) sections = acc.toList()
             state.loaded = true
