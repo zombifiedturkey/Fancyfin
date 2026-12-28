@@ -37,7 +37,7 @@ export function Modal({
 			type="button"
 			aria-label="Close"
 			onClick={onClose}
-			className="glass flex size-9 cursor-pointer items-center justify-center rounded-full text-ink transition-colors hover:bg-glass-strong"
+			className="flex size-9 cursor-pointer items-center justify-center bg-tomato text-ember transition-colors hover:bg-warn"
 		>
 			<svg
 				aria-hidden
@@ -58,7 +58,7 @@ export function Modal({
 		<div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
 			<motion.div
 				aria-hidden
-				className="absolute inset-0 bg-black/45 backdrop-blur-sm"
+				className="absolute inset-0 bg-canvas/85"
 				initial={{ opacity: 0 }}
 				animate={{ opacity: 1 }}
 				transition={{ duration: reduceMotion ? 0 : 0.2 }}
@@ -68,9 +68,9 @@ export function Modal({
 				role="dialog"
 				aria-modal="true"
 				aria-label={title}
-				className={`relative flex max-h-[85dvh] w-full ${size === "lg" ? "max-w-4xl" : "max-w-2xl"} flex-col overflow-hidden rounded-[24px] border border-white/15 bg-[rgb(16_18_28/0.7)] shadow-[0_40px_120px_-20px_rgb(0_0_0/0.8),inset_0_1px_0_rgb(255_255_255/0.2)] backdrop-blur-[44px] backdrop-saturate-[1.8]`}
-				initial={{ opacity: 0, scale: 0.97, y: 10 }}
-				animate={{ opacity: 1, scale: 1, y: 0 }}
+				className={`relative flex max-h-[85dvh] w-full ${size === "lg" ? "max-w-4xl" : "max-w-2xl"} flex-col overflow-hidden bg-canvas p-1`}
+				initial={{ opacity: 0 }}
+				animate={{ opacity: 1 }}
 				transition={{
 					duration: reduceMotion ? 0 : 0.22,
 					ease: [0.16, 1, 0.3, 1],

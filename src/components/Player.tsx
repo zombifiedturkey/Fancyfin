@@ -572,7 +572,7 @@ export function Player({
 
 			{/* Top bar */}
 			<div
-				className={`absolute inset-x-0 top-0 flex items-center gap-4 bg-linear-to-b from-black/70 to-transparent p-4 transition-opacity duration-300 sm:p-6 ${popOut ? "hidden" : ""} ${visible ? "opacity-100" : "pointer-events-none opacity-0"}`}
+				className={`absolute inset-x-0 top-0 flex items-center gap-4 bg-canvas/85 p-4 transition-opacity duration-300 sm:p-6 ${popOut ? "hidden" : ""} ${visible ? "opacity-100" : "pointer-events-none opacity-0"}`}
 			>
 				<button
 					type="button"
@@ -597,7 +597,7 @@ export function Player({
 
 			{/* Bottom controls */}
 			<div
-				className={`absolute inset-x-0 bottom-0 bg-linear-to-t from-black/80 to-transparent transition-opacity duration-300 ${popOut ? "p-3 pt-10" : "p-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-16 sm:p-6 sm:pt-20"} ${visible ? "opacity-100" : "pointer-events-none opacity-0"}`}
+				className={`absolute inset-x-0 bottom-0 bg-canvas/85 transition-opacity duration-300 ${popOut ? "p-3 pt-10" : "p-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-16 sm:p-6 sm:pt-20"} ${visible ? "opacity-100" : "pointer-events-none opacity-0"}`}
 			>
 				<div className="flex items-center gap-3">
 					<span className="w-14 text-right text-sm tabular-nums text-ink-muted">

@@ -5,7 +5,7 @@ export function Splash() {
 			<span
 				role="status"
 				aria-label="Loading"
-				className="size-8 animate-pulse rounded-full bg-linear-to-br from-accent-strong to-accent"
+				className="size-8 animate-pulse bg-tomato"
 			/>
 		</div>
 	);

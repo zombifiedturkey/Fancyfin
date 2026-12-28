@@ -96,10 +96,7 @@ function LoginScreen({ onChangeServer }: { onChangeServer: () => void }) {
 			<Aurora />
 
 			<div className="mb-10 flex items-center gap-2.5 text-lg font-semibold tracking-tight">
-				<span
-					aria-hidden
-					className="inline-block size-6 rounded-full bg-linear-to-br from-accent-strong to-accent"
-				/>
+				<span aria-hidden className="inline-block size-6 bg-tomato" />
 				Fancyfin
 			</div>
 
@@ -218,10 +215,7 @@ export function Login() {
 			<div className="relative isolate flex min-h-dvh flex-col items-center justify-center px-4 py-16">
 				<Aurora />
 				<div className="mb-10 flex items-center gap-2.5 text-lg font-semibold tracking-tight">
-					<span
-						aria-hidden
-						className="inline-block size-6 rounded-full bg-linear-to-br from-accent-strong to-accent"
-					/>
+					<span aria-hidden className="inline-block size-6 bg-tomato" />
 					Fancyfin
 				</div>
 				<ConnectServer

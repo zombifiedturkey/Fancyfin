@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { apiUrl } from "../lib/api-base";
-import { hueFor } from "../lib/hue";
+import { tileColor } from "./blocks";
 
 type UserAvatarProps = {
 	userId: string;
@@ -36,14 +36,11 @@ function AvatarInner({
 	const [failedCount, setFailedCount] = useState(0);
 	const sources = imageTag ? imageSources(userId, imageTag) : [];
 	const src = sources[failedCount];
-	const hue = hueFor(name);
+	const color = tileColor(Math.abs(hashOf(name)));
 
 	return (
 		<span
-			className={`relative inline-flex shrink-0 select-none items-center justify-center overflow-hidden rounded-full font-semibold text-white ${className}`}
-			style={{
-				backgroundImage: `linear-gradient(135deg, hsl(${hue} 60% 48%), hsl(${(hue + 45) % 360} 65% 34%))`,
-			}}
+			className={`relative inline-flex shrink-0 select-none items-center justify-center overflow-hidden font-extrabold ${color.bg} ${color.fg} ${className}`}
 		>
 			{src ? (
 				<img
@@ -66,4 +63,10 @@ export function UserAvatar(props: UserAvatarProps) {
 	return (
 		<AvatarInner key={`${props.userId}:${props.imageTag ?? ""}`} {...props} />
 	);
+}
+
+function hashOf(text: string): number {
+	let h = 0;
+	for (const ch of text) h = (h * 31 + ch.charCodeAt(0)) | 0;
+	return h;
 }
