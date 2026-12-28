@@ -285,7 +285,7 @@ fun Shell(
                     .focusProperties { exit = { FocusRequester.Cancel } }
                     .focusGroup()
                     .onPreviewKeyEvent { event ->
-                        if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionRight) {
+                        if (event.type == KeyEventType.KeyDown && event.key == (if (UiSettings.blocks) Key.DirectionLeft else Key.DirectionRight)) {
                             open = false
                             true
                         } else {

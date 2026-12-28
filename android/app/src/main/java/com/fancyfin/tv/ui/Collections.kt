@@ -1,5 +1,6 @@
 package com.fancyfin.tv.ui
 
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -106,7 +107,35 @@ fun CollectionsScreen(
     Shell(Tab.Collections, onTab, onSignOut) { contentModifier ->
         Box(Modifier.fillMaxSize()) {
             Backdrop(null)
-            Column(contentModifier.fillMaxSize()) {
+            if (UiSettings.blocks) {
+                Column(contentModifier.fillMaxSize().padding(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Box(Modifier.width(200.dp).height(28.dp).background(Blocks.Tomato), contentAlignment = Alignment.CenterStart) {
+                            Text("${state.tiles.size} COLLECTIONS", color = Blocks.Ember, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(start = 10.dp))
+                        }
+                        FILTERS.forEachIndexed { i, label ->
+                            val n = when (i) { 0 -> state.tiles.size; 1 -> franchises; 2 -> universes; else -> studios }
+                            BlockFilter("$label  $n", state.filter == i, { state.filter = i }, Modifier.weight(1f))
+                        }
+                    }
+                    LazyVerticalGrid(
+                        state = state.grid,
+                        columns = GridCells.Fixed(6),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        items(shown, key = { it.key }) { tile ->
+                            CollectionCard(
+                                tile,
+                                Modifier.focusRequester(requesters.getOrPut(tile.key) { FocusRequester() }),
+                                onClick = { state.lastKey = tile.key; onOpen(tile) },
+                                onFocused = { state.lastKey = tile.key },
+                            )
+                        }
+                    }
+                }
+            } else Column(contentModifier.fillMaxSize()) {
                 Column(Modifier.padding(start = 40.dp, top = 22.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.Bottom) {
                         Text("Collections", color = Palette.Text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
@@ -146,6 +175,35 @@ fun CollectionsScreen(
 
 @Composable
 private fun CollectionCard(tile: CollectionTile, modifier: Modifier, onClick: () -> Unit, onFocused: () -> Unit) {
+    if (UiSettings.blocks) {
+        val colour = Blocks.Tiles[(tile.name.hashCode() and 0x7fffffff) % Blocks.Tiles.size]
+        val ink = Blocks.onTile(colour)
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            FocusBox(onClick = onClick, onFocused = onFocused, modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f), shape = RoundedCornerShape(0.dp), focusedScale = 1f, edge = false) { _ ->
+                Column(Modifier.fillMaxSize().background(Blocks.Soot), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    for (row in 0..1) {
+                        Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                            for (col in 0..1) {
+                                val url = tile.posters.getOrNull(row * 2 + col)
+                                Box(Modifier.weight(1f).fillMaxHeight().background(Blocks.Charcoal)) {
+                                    if (url != null) AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            val total = tile.total
+            Column(Modifier.fillMaxWidth().height(50.dp).background(colour).padding(horizontal = 8.dp, vertical = 4.dp), verticalArrangement = Arrangement.Center) {
+                Text(tile.name.uppercase(), color = ink, fontSize = 13.sp, lineHeight = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(
+                    (tile.kind + " · " + if (total != null && total > tile.owned) "${tile.owned} of $total films" else "${tile.owned} films").uppercase(),
+                    color = ink.copy(alpha = 0.75f), fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                )
+            }
+        }
+        return
+    }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         FocusBox(
             onClick = onClick,

@@ -143,6 +143,7 @@ fun ItemCard(
     onClick: () -> Unit,
     onFocused: () -> Unit = {},
     modifier: Modifier = Modifier,
+    blockH: Dp = 38.dp,
 ) {
     if (UiSettings.blocks && !landscape) {
         androidx.compose.foundation.layout.Column(Modifier.width(width), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -150,10 +151,10 @@ fun ItemCard(
             val tile = Blocks.Tiles[(item.name.hashCode() and 0x7fffffff) % Blocks.Tiles.size]
             val ink = Blocks.onTile(tile)
             androidx.compose.foundation.layout.Column(
-                Modifier.fillMaxWidth().height(38.dp).background(tile).padding(horizontal = 6.dp, vertical = 3.dp),
+                Modifier.fillMaxWidth().height(blockH).background(tile).padding(horizontal = 6.dp, vertical = 3.dp),
                 verticalArrangement = Arrangement.Center,
             ) {
-                Text((item.seriesName ?: item.name).caps(), color = ink, fontSize = 10.sp, lineHeight = 11.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Text((item.seriesName ?: item.name).caps(), color = ink, fontSize = if (blockH > 44.dp) 13.sp else 10.sp, lineHeight = if (blockH > 44.dp) 13.sp else 11.sp, fontWeight = FontWeight.ExtraBold, maxLines = if (blockH > 44.dp) 2 else 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 val sub = listOfNotNull(item.episodeLabel, item.year?.toString()).joinToString(" · ")
                 if (sub.isNotEmpty()) Text(sub, color = ink.copy(alpha = 0.75f), fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             }
@@ -201,6 +202,24 @@ private fun ItemFace(
             )
         }
         item.progress?.let { ProgressLine(it, Modifier.align(Alignment.BottomStart)) }
+    }
+}
+
+/** A flat filter or sort block (28dp tall); give it a weight to share a row evenly. */
+@Composable
+internal fun BlockFilter(label: String, on: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, onFocused: () -> Unit = {}) {
+    FocusBox(onClick = onClick, onFocused = onFocused, modifier = modifier.height(28.dp), shape = RoundedCornerShape(0.dp), focusedScale = 1f, edge = false) {
+        Box(Modifier.fillMaxSize().background(if (on) Blocks.Cream else Blocks.Charcoal), contentAlignment = Alignment.Center) {
+            Text(label.caps(), color = if (on) Blocks.Ember else Blocks.Cream, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+        }
+    }
+}
+
+/** A message in a block, for "Loading…" and "Nothing found" where the Blocks pages would otherwise show black. */
+@Composable
+internal fun BlocksMessage(text: String, modifier: Modifier = Modifier) {
+    Box(modifier.background(Blocks.Charcoal), contentAlignment = Alignment.Center) {
+        Text(text.caps(), color = Blocks.Cream, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
     }
 }
 

@@ -1,5 +1,10 @@
 package com.fancyfin.tv.ui
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -66,7 +71,53 @@ fun SearchScreen(
 
     Shell(Tab.Search, onTab, onSignOut) { contentModifier ->
         Box(Modifier.fillMaxSize().background(Palette.Background)) {
-            Column(contentModifier.fillMaxSize()) {
+            if (UiSettings.blocks) {
+                val focusMgr = androidx.compose.ui.platform.LocalFocusManager.current
+                androidx.compose.foundation.layout.BoxWithConstraints(contentModifier.fillMaxSize().padding(4.dp)) {
+                    val tileW = (maxWidth - 20.dp) / 6
+                    val posterH = tileW * 3 / 2
+                    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().height(48.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Box(Modifier.width(150.dp).fillMaxHeight().background(Blocks.Tomato), contentAlignment = androidx.compose.ui.Alignment.CenterStart) {
+                                Text("SEARCH", color = Blocks.Ember, fontSize = 28.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, modifier = Modifier.padding(start = 14.dp))
+                            }
+                            androidx.compose.foundation.text.BasicTextField(
+                                value = query,
+                                onValueChange = { query = it },
+                                singleLine = true,
+                                textStyle = androidx.compose.ui.text.TextStyle(color = Blocks.Ink, fontSize = 24.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold),
+                                cursorBrush = androidx.compose.ui.graphics.SolidColor(Blocks.Tomato),
+                                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Next),
+                                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onNext = { focusMgr.moveFocus(androidx.compose.ui.focus.FocusDirection.Down) }),
+                                modifier = Modifier.weight(1f).fillMaxHeight().onPreviewKeyEvent { ev ->
+                                    if (ev.type == androidx.compose.ui.input.key.KeyEventType.KeyDown && ev.key == androidx.compose.ui.input.key.Key.DirectionDown) {
+                                        focusMgr.moveFocus(androidx.compose.ui.focus.FocusDirection.Down); true
+                                    } else if (ev.type == androidx.compose.ui.input.key.KeyEventType.KeyDown && ev.key == androidx.compose.ui.input.key.Key.DirectionUp) {
+                                        focusMgr.moveFocus(androidx.compose.ui.focus.FocusDirection.Up); true
+                                    } else false
+                                },
+                                decorationBox = { inner ->
+                                    Box(Modifier.fillMaxSize().background(Blocks.Paper).padding(horizontal = 14.dp), contentAlignment = androidx.compose.ui.Alignment.CenterStart) {
+                                        if (query.isEmpty()) Text("TYPE TO SEARCH MOVIES AND SHOWS", color = Blocks.Stone, fontSize = 18.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold)
+                                        inner()
+                                    }
+                                },
+                            )
+                            Box(Modifier.width(250.dp).fillMaxHeight().background(Blocks.Charcoal), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                                Text((status.ifEmpty { "${results.size} results" }).caps(), color = Blocks.Cream, fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, maxLines = 2, modifier = Modifier.padding(horizontal = 8.dp))
+                            }
+                        }
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(6),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier.fillMaxSize(),
+                        ) {
+                            items(results) { item -> ItemCard(item, client, tileW, posterH, false, onClick = { onOpen(item) }, blockH = 50.dp) }
+                        }
+                    }
+                }
+            } else Column(contentModifier.fillMaxSize()) {
                 Column(Modifier.padding(start = 48.dp, top = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Field("Search movies and shows", query, { query = it }, wide = true)
                     if (status.isNotEmpty()) Text(status, color = Palette.TextMuted, fontSize = 12.sp)

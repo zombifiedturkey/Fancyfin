@@ -2,6 +2,7 @@
 
 package com.fancyfin.tv.ui
 
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -182,12 +183,26 @@ fun DiscoverScreen(
 
     Shell(Tab.Discover, onTab, onSignOut) { contentModifier ->
         Box(Modifier.fillMaxSize()) {
-            HeroBackdrop(state.focused, compact = true)
+            HeroBackdrop(state.focused, compact = true, picture = false)
             CompositionLocalProvider(LocalBringIntoViewSpec provides NoAutoScroll) {
                 BoxWithConstraints(contentModifier.fillMaxSize()) {
-                    InfoBlock(state.focused, client, Modifier.align(Alignment.TopStart).height((maxHeight - ROW_VIEW_H).coerceAtLeast(120.dp)))
-                    Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(ROW_VIEW_H).clipToBounds()) {
-                        Column(Modifier.padding(top = VIEW_HEADROOM, bottom = 4.dp)) {
+                    val sz = blocksSizes(maxWidth, maxHeight)
+                    if (UiSettings.blocks) {
+                        BlocksHeroRow(state.focused, sz.heroH, Modifier.align(Alignment.TopStart))
+                    } else {
+                        InfoBlock(state.focused, client, Modifier.align(Alignment.TopStart).height((maxHeight - ROW_VIEW_H).coerceAtLeast(120.dp)))
+                    }
+                    Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(if (UiSettings.blocks) maxHeight - sz.heroH - 8.dp else ROW_VIEW_H).padding(bottom = if (UiSettings.blocks) 4.dp else 0.dp).clipToBounds()) {
+                        if (UiSettings.blocks) {
+                            Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                BlockFilter("Movies", state.kind == "movie", { state.kind = "movie" }, Modifier.weight(1f))
+                                BlockFilter("TV Shows", state.kind == "tv", { state.kind = "tv" }, Modifier.weight(1f))
+                                BlockFilter(if (state.genre == null) "Genre ▾" else "${state.genre} ▾", state.genre != null, { picker = "genre" }, Modifier.weight(1f).focusRequester(genrePill))
+                                BlockFilter(if (state.decade == null) "Decade ▾" else "${state.decade}s ▾", state.decade != null, { picker = "decade" }, Modifier.weight(1f).focusRequester(decadePill))
+                                BlockFilter("English only", state.englishOnly, { state.englishOnly = !state.englishOnly }, Modifier.weight(1f))
+                                BlockFilter("Animation", state.animation, { state.animation = !state.animation }, Modifier.weight(1f))
+                            }
+                        } else Column(Modifier.padding(top = VIEW_HEADROOM, bottom = 4.dp)) {
                             Row(Modifier.padding(start = 20.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text("Discover", color = Palette.Text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                                 Text("Hold OK on a title that isn't on your server to add it", color = Palette.TextMuted, fontSize = 10.sp)
@@ -202,17 +217,22 @@ fun DiscoverScreen(
                             }
                         }
                         when {
+                            UiSettings.blocks && state.loading -> BlocksMessage("Loading…", Modifier.fillMaxWidth().weight(1f).padding(horizontal = 4.dp))
+                            UiSettings.blocks && state.results.isEmpty() -> BlocksMessage(state.note ?: "Nothing matched. Try a wider decade or genre.", Modifier.fillMaxWidth().weight(1f).padding(horizontal = 4.dp))
                             state.loading -> Text("Loading…", color = Palette.TextMuted, fontSize = 13.sp, modifier = Modifier.padding(start = 20.dp, top = 12.dp))
                             state.results.isEmpty() -> Text(
                                 state.note ?: "Nothing matched. Try a wider decade or genre.",
                                 color = Palette.TextMuted, fontSize = 13.sp, modifier = Modifier.padding(start = 20.dp, top = 12.dp),
                             )
                             else -> LazyColumn(Modifier.fillMaxWidth().weight(1f), state = state.listState) {
-                                itemsIndexed(state.results.chunked(9)) { r, chunk ->
-                                    Row(Modifier.padding(start = 20.dp, top = 6.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                itemsIndexed(state.results.chunked(if (UiSettings.blocks) 6 else 9)) { r, chunk ->
+                                    Row(
+                                        if (UiSettings.blocks) Modifier.padding(horizontal = 4.dp).height(sz.poster + 4.dp + sz.stat) else Modifier.padding(start = 20.dp, top = 6.dp, bottom = 4.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(if (UiSettings.blocks) 4.dp else 10.dp),
+                                    ) {
                                         chunk.forEach { e ->
                                             DiscoverTile(
-                                                e,
+                                                e, sz,
                                                 onClick = { onTitle(titleRef(e)) },
                                                 onLongClick = {
                                                     if (e.onServer != null) {
@@ -284,32 +304,31 @@ fun DiscoverScreen(
 
 /** A poster, with a tick when the title is already on your server. */
 @Composable
-private fun DiscoverTile(e: HeroEntry, onClick: () -> Unit, onLongClick: () -> Unit, onFocused: () -> Unit) {
+private fun DiscoverTile(e: HeroEntry, sz: BlocksTileSize, onClick: () -> Unit, onLongClick: () -> Unit, onFocused: () -> Unit) {
     if (UiSettings.blocks) {
-        Column(Modifier.width(92.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            DiscoverFace(e, onClick, onLongClick, onFocused)
+        Column(Modifier.width(sz.w), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            DiscoverFace(e, sz.w, sz.poster, onClick, onLongClick, onFocused)
             val tile = Blocks.Tiles[(e.title.hashCode() and 0x7fffffff) % Blocks.Tiles.size]
-            val ink = Blocks.onTile(tile)
-            Column(Modifier.fillMaxWidth().height(34.dp).background(if (e.onServer != null) tile else Blocks.Charcoal).padding(horizontal = 5.dp, vertical = 3.dp), verticalArrangement = Arrangement.Center) {
-                val c = if (e.onServer != null) ink else Blocks.Cream
-                Text(e.title.caps(), color = c, fontSize = 9.sp, lineHeight = 10.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(e.year?.toString() ?: "", color = c.copy(alpha = 0.75f), fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            val c = if (e.onServer != null) Blocks.onTile(tile) else Blocks.Cream
+            Column(Modifier.fillMaxWidth().height(sz.stat).background(if (e.onServer != null) tile else Blocks.Charcoal).padding(horizontal = 8.dp, vertical = 4.dp), verticalArrangement = Arrangement.Center) {
+                Text(e.title.caps(), color = c, fontSize = 13.sp, lineHeight = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(listOfNotNull(e.year?.toString(), if (e.onServer == null) "Not owned" else null).joinToString(" · ").caps(), color = c.copy(alpha = 0.75f), fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             }
         }
         return
     }
-    DiscoverFace(e, onClick, onLongClick, onFocused)
+    DiscoverFace(e, 92.dp, 138.dp, onClick, onLongClick, onFocused)
 }
 
 @Composable
-private fun DiscoverFace(e: HeroEntry, onClick: () -> Unit, onLongClick: () -> Unit, onFocused: () -> Unit) {
+private fun DiscoverFace(e: HeroEntry, w: Dp, h: Dp, onClick: () -> Unit, onLongClick: () -> Unit, onFocused: () -> Unit) {
     FocusBox(
         onClick = onClick,
         onLongClick = onLongClick,
         onFocused = onFocused,
-        modifier = Modifier.width(92.dp).height(138.dp),
+        modifier = Modifier.width(w).height(h),
         edge = UiSettings.posterBorder,
-        focusedScale = 1.06f,
+        focusedScale = if (UiSettings.blocks) 1f else 1.06f,
     ) { _ ->
         Box(Modifier.fillMaxSize().background(Palette.GlassFill)) {
             e.poster?.let { AsyncImage(model = smallTmdb(it), contentDescription = e.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }

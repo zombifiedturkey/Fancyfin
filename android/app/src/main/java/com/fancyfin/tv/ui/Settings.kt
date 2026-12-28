@@ -227,11 +227,31 @@ object UiSettings {
 
 @Composable
 private fun SettingRow(label: String, content: @Composable () -> Unit) {
+    if (UiSettings.blocks) {
+        Row(Modifier.fillMaxWidth().padding(end = 4.dp).height(36.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f).fillMaxHeight().background(Blocks.Charcoal).padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart) {
+                Text(label.caps(), color = Blocks.Cream, fontSize = 12.sp, lineHeight = 12.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2)
+            }
+            content()
+        }
+        return
+    }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(label, color = Palette.TextMuted, fontSize = 12.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             content()
         }
+    }
+}
+
+@Composable
+private fun SettingHeading(text: String) {
+    if (UiSettings.blocks) {
+        Box(Modifier.fillMaxWidth().padding(end = 4.dp).height(32.dp).background(Blocks.Tomato), contentAlignment = Alignment.CenterStart) {
+            Text(text.caps(), color = Blocks.Ember, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(start = 12.dp))
+        }
+    } else {
+        Text(text, color = Palette.Text, fontSize = if (text == "Settings") 26.sp else 18.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -244,10 +264,10 @@ fun SettingsScreen(client: com.fancyfin.tv.data.JellyfinClient, onTab: (Tab) -> 
     Shell(Tab.Settings, onTab, onSignOut) { contentModifier ->
         Box(Modifier.fillMaxSize().background(Palette.Background)) {
             Column(
-                contentModifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 48.dp, top = 28.dp, bottom = 40.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp),
+                contentModifier.fillMaxSize().verticalScroll(rememberScrollState()).then(if (UiSettings.blocks) Modifier.padding(start = 4.dp, top = 4.dp, bottom = 4.dp) else Modifier.padding(start = 48.dp, top = 28.dp, bottom = 40.dp)),
+                verticalArrangement = Arrangement.spacedBy(if (UiSettings.blocks) 4.dp else 20.dp),
             ) {
-                Text("Settings", color = Palette.Text, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                SettingHeading("Settings")
 
                 SettingRow("Advanced mode  —  library editing tools (change pictures, fix match and more)") {
                     GlassButton("On", { UiSettings.chooseAdvanced(true) }, primary = UiSettings.advanced)
@@ -316,7 +336,7 @@ fun SettingsScreen(client: com.fancyfin.tv.data.JellyfinClient, onTab: (Tab) -> 
                     GlassButton("Off", { UiSettings.chooseUpNext(false) }, primary = !UiSettings.showUpNext)
                 }
 
-                Text("Playback", color = Palette.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                SettingHeading("Playback")
 
                 SettingRow("Default audio language") {
                     GlassButton(languageLabel(UiSettings.audioLang, "Automatic"), { UiSettings.chooseAudioLang(nextLanguage(UiSettings.audioLang, false)) })
@@ -340,7 +360,7 @@ fun SettingsScreen(client: com.fancyfin.tv.data.JellyfinClient, onTab: (Tab) -> 
                     GlassButton("Play the best copy", { UiSettings.chooseBestCopy(true) }, primary = UiSettings.bestCopy)
                 }
 
-                Text("Radarr and Sonarr", color = Palette.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                SettingHeading("Radarr and Sonarr")
 
                 SettingRow("Ask for quality profile, folder and season when adding to Radarr / Sonarr") {
                     GlassButton("On", { UiSettings.chooseAskArr(true) }, primary = UiSettings.askArr)
@@ -356,7 +376,7 @@ fun SettingsScreen(client: com.fancyfin.tv.data.JellyfinClient, onTab: (Tab) -> 
                     Text(UiSettings.savedArr("series")?.second ?: "Not set", color = Palette.TextMuted, fontSize = 12.sp)
                 }
 
-                SettingRow("Preview") {
+                if (!UiSettings.blocks) SettingRow("Preview") {
                     repeat(3) {
                         val shape = RoundedCornerShape(UiSettings.corner.card)
                         Box(

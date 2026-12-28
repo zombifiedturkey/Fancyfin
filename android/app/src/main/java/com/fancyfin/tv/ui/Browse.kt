@@ -164,7 +164,27 @@ private val BLOCKS_POSTER_W = 148.dp
 private val BLOCKS_STAT_H = 54.dp
 
 /** How big the Blocks posters are on this screen, so six exactly fill the row. */
-internal class BlocksTileSize(val w: Dp, val poster: Dp, val stat: Dp)
+internal class BlocksTileSize(val w: Dp, val poster: Dp, val stat: Dp, val heroH: Dp = 155.dp)
+
+/** Sizes for a Blocks page of the given size: six posters across, and whatever height is left for the title row. */
+internal fun blocksSizes(boxW: Dp, boxH: Dp): BlocksTileSize {
+    val w = (boxW - 28.dp) / 6
+    val ph = w * 3 / 2
+    val hero = (boxH - 44.dp - (ph + 4.dp + 50.dp)).coerceAtLeast(100.dp)
+    return BlocksTileSize(w, ph, 50.dp, hero)
+}
+
+/** The blue title block and the 16:9 picture block beside it. */
+@Composable
+internal fun BlocksHeroRow(entry: HeroEntry?, heroH: Dp, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp, end = 4.dp).height(heroH), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        BlocksInfoFill(entry, Modifier.weight(1f).fillMaxHeight())
+        Box(Modifier.fillMaxHeight().aspectRatio(16f / 9f).background(Blocks.Soot)) {
+            val pic = entry?.let { it.backdrop ?: it.poster }
+            if (pic != null) AsyncImage(model = pic, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        }
+    }
+}
 internal val LocalBlocksTile = androidx.compose.runtime.compositionLocalOf { BlocksTileSize(148.dp, 192.dp, 54.dp) }
 
 private val POPULAR_GENRES = listOf(
@@ -466,11 +486,29 @@ fun FeatureList(
               val gridShown by animateFloatAsState(if (inGrid) 1f else 0f, tween(260), label = "gridFade")
               val shownItems = remember(grid.items, gridGenre) { if (gridGenre == null) grid.items else grid.items.filter { gridGenre in it.genres } }
               Column(
-                Modifier.fillMaxSize()
+                Modifier.fillMaxSize().padding(bottom = if (UiSettings.blocks) 4.dp else 0.dp)
                     .offset(y = if (inGrid || gridShown > 0.01f) 0.dp else 4000.dp)
                     .graphicsLayer { alpha = gridShown },
               ) {
-                Column(Modifier.padding(top = VIEW_HEADROOM, bottom = 4.dp)) {
+                if (UiSettings.blocks) {
+                    Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Box(Modifier.width(130.dp).height(28.dp).background(Blocks.Tomato), contentAlignment = Alignment.CenterStart) {
+                            Text("ALL TITLES", color = Blocks.Ember, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(start = 10.dp))
+                        }
+                        grid.labels.forEachIndexed { i, label ->
+                            BlockFilter(
+                                label, i == grid.selected, { grid.onSelect(i) },
+                                Modifier.weight(1f).then(if (i == grid.selected) Modifier.focusRequester(gridFirst) else Modifier),
+                                onFocused = { focusRow = base },
+                            )
+                        }
+                        BlockFilter(
+                            if (gridGenre == null) "Genres ▾" else "$gridGenre ▾", gridGenre != null, { pickerOpen = -1 },
+                            Modifier.weight(1f).focusRequester(gridGenrePill),
+                            onFocused = { focusRow = base },
+                        )
+                    }
+                } else Column(Modifier.padding(top = VIEW_HEADROOM, bottom = 4.dp)) {
                     Text(
                         "All titles", color = Palette.Text, fontSize = 14.sp, fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(start = 20.dp, bottom = 8.dp),
@@ -491,11 +529,18 @@ fun FeatureList(
                     }
                 }
                 LazyColumn(Modifier.fillMaxWidth().weight(1f), state = columnState) {
-                    itemsIndexed(shownItems.chunked(9)) { r, chunk ->
-                        Row(Modifier.padding(start = 20.dp, top = 6.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    itemsIndexed(shownItems.chunked(if (UiSettings.blocks) 6 else 9)) { r, chunk ->
+                        Row(
+                            if (UiSettings.blocks) Modifier.padding(horizontal = 4.dp).height(tileSize.poster + 4.dp + tileSize.stat) else Modifier.padding(start = 20.dp, top = 6.dp, bottom = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(if (UiSettings.blocks) 4.dp else 10.dp),
+                        ) {
                             chunk.forEach { item ->
                                 ItemCard(
-                                    item = item, client = client, width = 92.dp, height = 138.dp, landscape = false,
+                                    blockH = tileSize.stat,
+                                    item = item, client = client,
+                                    width = if (UiSettings.blocks) tileSize.w else 92.dp,
+                                    height = if (UiSettings.blocks) tileSize.poster else 138.dp,
+                                    landscape = false,
                                     onClick = { onOpenItem(item) },
                                     onFocused = {
                                         focusRow = base + 1 + r
