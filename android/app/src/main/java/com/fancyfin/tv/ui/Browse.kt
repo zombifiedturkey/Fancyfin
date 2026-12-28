@@ -492,19 +492,20 @@ fun FeatureList(
               ) {
                 if (UiSettings.blocks) {
                     Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Box(Modifier.width(130.dp).height(28.dp).background(Blocks.Tomato), contentAlignment = Alignment.CenterStart) {
+                        Box(Modifier.width(tileW).height(28.dp).background(Blocks.Tomato), contentAlignment = Alignment.CenterStart) {
                             Text("ALL TITLES", color = Blocks.Ember, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(start = 10.dp))
                         }
                         grid.labels.forEachIndexed { i, label ->
                             BlockFilter(
                                 label, i == grid.selected, { grid.onSelect(i) },
-                                Modifier.weight(1f).then(if (i == grid.selected) Modifier.focusRequester(gridFirst) else Modifier),
+                                Modifier.width(tileW).then(if (i == grid.selected) Modifier.focusRequester(gridFirst) else Modifier),
                                 onFocused = { focusRow = base },
                             )
                         }
+                        repeat((4 - grid.labels.size).coerceAtLeast(0)) { Box(Modifier.width(tileW).height(28.dp).background(Blocks.Soot)) }
                         BlockFilter(
                             if (gridGenre == null) "Genres ▾" else "$gridGenre ▾", gridGenre != null, { pickerOpen = -1 },
-                            Modifier.weight(1f).focusRequester(gridGenrePill),
+                            Modifier.width(tileW).focusRequester(gridGenrePill),
                             onFocused = { focusRow = base },
                         )
                     }
