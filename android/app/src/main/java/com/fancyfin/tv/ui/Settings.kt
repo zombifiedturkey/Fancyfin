@@ -1,5 +1,7 @@
 package com.fancyfin.tv.ui
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import android.app.Activity
 import android.content.Context
 import android.content.SharedPreferences
