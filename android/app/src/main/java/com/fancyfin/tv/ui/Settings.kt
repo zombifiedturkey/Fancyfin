@@ -262,7 +262,7 @@ fun SettingsScreen(client: com.fancyfin.tv.data.JellyfinClient, onTab: (Tab) -> 
     val context = LocalContext.current
     var arrPicker by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
     // Back from Settings goes to Home (the menu's own Back handler still wins while the menu is open).
-    androidx.activity.compose.BackHandler { onTab(Tab.Home) }
+    androidx.activity.compose.BackHandler { onTab(Tab.Movies) }
     Shell(Tab.Settings, onTab, onSignOut) { contentModifier ->
         Box(Modifier.fillMaxSize().background(Palette.Background)) {
             Column(

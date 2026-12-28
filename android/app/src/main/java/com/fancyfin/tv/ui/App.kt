@@ -43,7 +43,7 @@ fun FancyfinApp() {
     val client = remember { JellyfinClient(prefs) }
     androidx.compose.runtime.SideEffect { UserState.name = prefs.userName }
     var signedIn by remember { mutableStateOf(client.isSignedIn) }
-    val stack = remember { mutableStateListOf<Route>(Route.Main(Tab.Home)) }
+    val stack = remember { mutableStateListOf<Route>(Route.Main(Tab.Movies)) }
     val scope = rememberCoroutineScope()
     var lastBack by remember { mutableStateOf(0L) }
     var askExit by remember { mutableStateOf(false) }
@@ -62,7 +62,7 @@ fun FancyfinApp() {
                 BackHandler { askExit = true }
                 SignInScreen(client) {
                     stack.clear()
-                    stack.add(Route.Main(Tab.Home))
+                    stack.add(Route.Main(Tab.Movies))
                     signedIn = true
                 }
                 if (askExit) ExitPrompt(onStay = { askExit = false }, onClose = { (context as? android.app.Activity)?.finish() })
@@ -96,13 +96,13 @@ fun FancyfinApp() {
                 lastBack = now
                 val here = stack.last()
                 when {
-                    // Two quick presses: all the way back to Home.
-                    quick && (stack.size > 1 || (here is Route.Main && here.tab != Tab.Home)) -> {
+                    // Two quick presses: all the way back to the first tab.
+                    quick && (stack.size > 1 || (here is Route.Main && here.tab != Tab.Movies)) -> {
                         stack.clear()
-                        stack.add(Route.Main(Tab.Home))
+                        stack.add(Route.Main(Tab.Movies))
                     }
                     stack.size > 1 -> back()
-                    here is Route.Main && here.tab != Tab.Home -> goTab(Tab.Home)
+                    here is Route.Main && here.tab != Tab.Movies -> goTab(Tab.Movies)
                     !quick -> askExit = true
                 }
             }
@@ -150,7 +150,7 @@ fun FancyfinApp() {
             }
             MenuActions.genre = { genre, types ->
                 stack.clear()
-                stack.add(Route.Main(Tab.Home))
+                stack.add(Route.Main(Tab.Movies))
                 stack.add(Route.Genre(genre, types))
             }
             MenuActions.collection = { key ->

@@ -707,8 +707,10 @@ fun BrowseScreen(
                 }
             }
             suspend fun addResume(): List<Item> {
-                val resume = client.resume().filter { if (tab == Tab.Movies) it.isMovie else if (tab == Tab.Shows) it.isEpisode else true }
-                if (tab == Tab.Home) WatchNext.publish(context, client, resume)
+                val everything = client.resume()
+                // The launcher's Continue watching reads this, and Home is no longer where you land.
+                WatchNext.publish(context, client, everything)
+                val resume = everything.filter { if (tab == Tab.Movies) it.isMovie else if (tab == Tab.Shows) it.isEpisode else true }
                 if (resume.isNotEmpty()) {
                     val entries = resume.map { itemEntry(it, client) }
                     add(HeroSection("Continue watching", entries, playDirect = true))

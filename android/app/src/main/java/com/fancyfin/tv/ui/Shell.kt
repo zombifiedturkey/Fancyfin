@@ -376,7 +376,7 @@ val LocalTopBar = androidx.compose.runtime.staticCompositionLocalOf<FocusRequest
 @Composable
 private fun TopBar(current: Tab, onTab: (Tab) -> Unit, barFocus: FocusRequester, menuOpen: Boolean, onMenu: () -> Unit) {
     // Settings takes the old Live TV spot at the end; Menu opens the side panel.
-    val tabs = Pins.tabOrder.toList().filter { it != Tab.Settings && it != Tab.Live && it != Tab.Collections } + Tab.Settings
+    val tabs = Pins.tabOrder.toList().filter { it != Tab.Settings && it != Tab.Live && it != Tab.Collections && it != Tab.Home } + Tab.Settings
     Row(Modifier.fillMaxWidth().height(54.dp).padding(start = 4.dp, end = 4.dp, top = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(Modifier.width(150.dp).fillMaxHeight().background(Blocks.Tomato), contentAlignment = Alignment.CenterStart) {
             Text("FANCYFIN", color = Blocks.Ember, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, modifier = Modifier.padding(start = 14.dp))
