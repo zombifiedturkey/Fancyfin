@@ -626,20 +626,23 @@ fun TitleScreen(
                                     arrNote,
                                 ).joinToString(" · ")
                                 Text(kicker.caps(), color = Blocks.Ice, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(title.caps(), color = Blocks.Cream, fontSize = 30.sp, lineHeight = 29.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.Bottom) {
-                                    val facts = listOfNotNull(
-                                        rating?.let { "Rating" to "%.1f".format(it) },
-                                        shown?.officialRating?.let { "Rated" to it },
-                                        if (kind == "tv" && episodes.isNotEmpty()) (season?.name ?: "Season") to "${episodes.count { it.played }}/${episodes.size}" else runtimeText(minutes)?.let { "Runtime" to it },
-                                    )
-                                    facts.forEach { (label, value) ->
-                                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
-                                            Text(label.caps(), color = Blocks.Ice, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                                            Text(value.caps(), color = Blocks.Cream, fontSize = 22.sp, lineHeight = 22.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(title.caps(), color = Blocks.Cream, fontSize = 30.sp, lineHeight = 29.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        val facts = listOfNotNull(
+                                            rating?.let { "Rating" to "%.1f".format(it) },
+                                            shown?.officialRating?.let { "Rated" to it },
+                                            if (kind == "tv" && episodes.isNotEmpty()) (season?.name ?: "Season") to "${episodes.count { it.played }}/${episodes.size}" else runtimeText(minutes)?.let { "Runtime" to it },
+                                        )
+                                        facts.forEach { (label, value) ->
+                                            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                                                Text(label.caps(), color = Blocks.Ice, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                                Text(value.caps(), color = Blocks.Cream, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                                            }
                                         }
                                     }
                                 }
+                                Spacer(Modifier.height(8.dp))
                                 Text(overview ?: "", color = Blocks.Ice, fontSize = 13.sp, lineHeight = 15.sp, maxLines = 6, overflow = TextOverflow.Ellipsis)
                             }
                         }
