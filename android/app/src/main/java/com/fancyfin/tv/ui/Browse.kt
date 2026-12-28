@@ -1,5 +1,6 @@
 package com.fancyfin.tv.ui
 
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.draw.scale
 import androidx.compose.foundation.verticalScroll
@@ -161,6 +162,10 @@ private val POSTER_H = 192.dp
 private val BLOCKS_ROW_H = 330.dp
 private val BLOCKS_POSTER_W = 148.dp
 private val BLOCKS_STAT_H = 54.dp
+
+/** How big the Blocks posters are on this screen, so six exactly fill the row. */
+internal class BlocksTileSize(val w: Dp, val poster: Dp, val stat: Dp)
+internal val LocalBlocksTile = androidx.compose.runtime.compositionLocalOf { BlocksTileSize(148.dp, 192.dp, 54.dp) }
 
 private val POPULAR_GENRES = listOf(
     "Action", "Comedy", "Drama", "Science Fiction", "Sci-Fi & Fantasy", "Thriller", "Horror", "Animation",
@@ -355,8 +360,25 @@ fun FeatureList(
     CompositionLocalProvider(LocalBringIntoViewSpec provides NoAutoScroll) {
       BoxWithConstraints(modifier.fillMaxSize().onFocusChanged { listFocused = it.hasFocus }) {
         val inGrid = grid != null && focusRow >= sections.size
-        val viewH = if (UiSettings.blocks) BLOCKS_ROW_H else ROW_VIEW_H
-        InfoBlock(state.focused, client, Modifier.align(Alignment.TopStart).height((maxHeight - viewH).coerceAtLeast(120.dp)))
+        val boxW = maxWidth
+        val boxH = maxHeight
+        val tileW = (boxW - 28.dp) / 6
+        val tilePosterH = tileW * 3 / 2
+        val tileSize = BlocksTileSize(tileW, tilePosterH, 50.dp)
+        val heroH = (boxH - 44.dp - (tilePosterH + 4.dp + 50.dp)).coerceAtLeast(100.dp)
+        val viewH = if (UiSettings.blocks) boxH - heroH - 8.dp else ROW_VIEW_H
+        val headroom = if (UiSettings.blocks) 0.dp else VIEW_HEADROOM
+        if (UiSettings.blocks) {
+            Row(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(start = 4.dp, top = 4.dp, end = 4.dp).height(heroH), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                BlocksInfoFill(state.focused, Modifier.weight(1f).fillMaxHeight())
+                Box(Modifier.fillMaxHeight().aspectRatio(16f / 9f).background(Blocks.Soot)) {
+                    val pic = state.focused?.let { it.backdrop ?: it.poster }
+                    if (pic != null) AsyncImage(model = pic, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                }
+            }
+        } else {
+            InfoBlock(state.focused, client, Modifier.align(Alignment.TopStart).height((maxHeight - viewH).coerceAtLeast(120.dp)))
+        }
         // Only one row is ever on show: moving to another row fades it in place of the last one (no sliding, so
         // nothing gets cut off). Rows that aren't on show are parked out of the way so the remote can't land on them.
         Box(
@@ -398,9 +420,9 @@ fun FeatureList(
                 val isGenre = section.genreList.isNotEmpty()
                 val genreName: String = if (isGenre) section.genreList.getOrNull(genreSel) ?: "" else ""
                 val entries = if (isGenre) state.genreEntries[genreName] ?: emptyList() else section.entries
-                Box(Modifier.fillMaxWidth().height(viewH - VIEW_HEADROOM), contentAlignment = Alignment.BottomStart) {
+                Box(Modifier.fillMaxWidth().height(viewH - headroom).padding(bottom = if (UiSettings.blocks) 4.dp else 0.dp), contentAlignment = Alignment.BottomStart) {
                 Column {
-                    Row(Modifier.padding(start = if (UiSettings.blocks) 6.dp else 20.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row((if (UiSettings.blocks) Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 4.dp).height(28.dp).background(Blocks.Charcoal).padding(horizontal = 10.dp) else Modifier.padding(start = 20.dp, bottom = 6.dp)), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text((if (isGenre) genreName else section.title).caps(), color = Palette.Text, fontSize = if (UiSettings.blocks) 17.sp else 14.sp, fontWeight = if (UiSettings.blocks) FontWeight.ExtraBold else FontWeight.Bold)
                         if (isGenre) {
                             SortPill(
@@ -411,6 +433,7 @@ fun FeatureList(
                         }
                     }
                     if (entries.isEmpty()) Box(Modifier.height(POSTER_H + 16.dp))
+                    CompositionLocalProvider(LocalBlocksTile provides tileSize) {
                     HeroRow(
                         entries = entries,
                         focusIndex = if (si == focusRow) selected[si] ?: 0 else null,
@@ -433,6 +456,7 @@ fun FeatureList(
                         onClick = { e -> if (e.isMore) onMore(if (isGenre) genreName else section.genre ?: "") else if (section.playDirect && e.onServer != null) onDetails(e) else onPlay(e) },
                         onLongClick = { e -> if (!e.isMore) onDetails(e) },
                     )
+                    }
                 }
                 }
                 }
@@ -664,7 +688,7 @@ fun BrowseScreen(
 
     Shell(tab, onTab, onSignOut) { contentModifier ->
         Box(Modifier.fillMaxSize()) {
-            HeroBackdrop(state.focused, compact = true)
+            HeroBackdrop(state.focused, compact = true, picture = false)
             when {
                 failed -> Text("Couldn't reach your server.", color = Palette.Accent, fontSize = 14.sp, modifier = Modifier.padding(20.dp))
                 loading -> Text("Loading…", color = Palette.TextMuted, fontSize = 14.sp, modifier = Modifier.padding(20.dp))
@@ -785,7 +809,7 @@ fun GenreScreen(
 
     Shell(tab, onTab, onSignOut) { contentModifier ->
         Box(Modifier.fillMaxSize()) {
-            HeroBackdrop(state.focused, compact = true)
+            HeroBackdrop(state.focused, compact = true, picture = false)
             when {
                 failed -> Text("Couldn't reach your server.", color = Palette.Accent, fontSize = 14.sp, modifier = Modifier.padding(20.dp))
                 loading -> Text("Loading…", color = Palette.TextMuted, fontSize = 14.sp, modifier = Modifier.padding(20.dp))
@@ -848,7 +872,7 @@ private fun HeroRow(
                 .focusGroup(),
             state = listState,
             horizontalArrangement = Arrangement.spacedBy(if (UiSettings.blocks) 4.dp else 10.dp),
-            contentPadding = PaddingValues(horizontal = if (UiSettings.blocks) 4.dp else 20.dp, vertical = if (UiSettings.blocks) 4.dp else 8.dp),
+            contentPadding = PaddingValues(horizontal = if (UiSettings.blocks) 4.dp else 20.dp, vertical = if (UiSettings.blocks) 0.dp else 8.dp),
         ) {
             itemsIndexed(entries) { index, entry ->
                 val requester = remember { FocusRequester() }
@@ -951,13 +975,14 @@ private fun BlocksPoster(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
+    val sz = LocalBlocksTile.current
     var focused by remember { mutableStateOf(false) }
     val tile = if (entry.isMore) Blocks.Tomato else Blocks.Tiles[(entry.key.hashCode() and 0x7fffffff) % Blocks.Tiles.size]
     val ink = Blocks.onTile(tile)
     Column(
         Modifier
-            .width(BLOCKS_POSTER_W)
-            .height(POSTER_H + 4.dp + BLOCKS_STAT_H)
+            .width(sz.w)
+            .height(sz.poster + 4.dp + sz.stat)
             .focusRequester(focusRequester)
             .onFocusChanged {
                 focused = it.isFocused
@@ -967,7 +992,7 @@ private fun BlocksPoster(
             .then(if (focused) Modifier.border(2.5.dp, Blocks.Cream) else Modifier),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Box(Modifier.fillMaxWidth().height(POSTER_H).background(Blocks.Soot)) {
+        Box(Modifier.fillMaxWidth().height(sz.poster).background(Blocks.Soot)) {
             val picture = entry.poster ?: entry.backdrop
             if (entry.isMore) {
                 Text("SEE ALL ›", color = Blocks.Cream, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.align(Alignment.BottomStart).padding(10.dp))
@@ -986,7 +1011,7 @@ private fun BlocksPoster(
                 )
             }
         }
-        Box(Modifier.fillMaxWidth().height(BLOCKS_STAT_H).background(tile).padding(horizontal = 8.dp), contentAlignment = Alignment.CenterStart) {
+        Box(Modifier.fillMaxWidth().height(sz.stat).background(tile).padding(horizontal = 8.dp), contentAlignment = Alignment.CenterStart) {
             val p = entry.progress
             if (p != null) {
                 Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1194,7 +1219,7 @@ fun CollectionScreen(
 
     Shell(Tab.Collections, onTab, onSignOut) { contentModifier ->
         Box(Modifier.fillMaxSize()) {
-            HeroBackdrop(state.focused, compact = true)
+            HeroBackdrop(state.focused, compact = true, picture = false)
             if (loading) {
                 Text("Loading…", color = Palette.TextMuted, fontSize = 14.sp, modifier = Modifier.padding(20.dp))
             } else {

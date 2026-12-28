@@ -82,12 +82,12 @@ fun rememberAmbient(url: String?): Color {
 
 /** The full-screen picture of whatever you're on, washed with its own colour from the left. */
 @Composable
-fun HeroBackdrop(entry: HeroEntry?, compact: Boolean = false) = HeroBackdropUrl(entry?.backdrop ?: entry?.poster, compact)
+fun HeroBackdrop(entry: HeroEntry?, compact: Boolean = false, picture: Boolean = true) = HeroBackdropUrl(entry?.backdrop ?: entry?.poster, compact, picture = picture)
 
 @Composable
-fun HeroBackdropUrl(url: String?, compact: Boolean = false, topInset: androidx.compose.ui.unit.Dp = 0.dp) {
+fun HeroBackdropUrl(url: String?, compact: Boolean = false, topInset: androidx.compose.ui.unit.Dp = 0.dp, picture: Boolean = true) {
     // This page is all about the big picture, so it shows whatever the Settings background choice is.
-    if (url == null) {
+    if (url == null || (UiSettings.blocks && !picture)) {
         Backdrop(null)
         return
     }
@@ -136,8 +136,15 @@ fun HeroBackdropUrl(url: String?, compact: Boolean = false, topInset: androidx.c
 @Composable
 private fun BlocksInfo(entry: HeroEntry?, modifier: Modifier) {
     if (entry == null || entry.isMore) return
-    val server = entry.onServer
-    Box(modifier.fillMaxWidth(0.59f).padding(start = 4.dp, top = 4.dp, bottom = 4.dp).background(Blocks.Ocean).padding(horizontal = 18.dp, vertical = 12.dp)) {
+    BlocksInfoFill(entry, modifier.fillMaxWidth(0.59f).padding(start = 4.dp, top = 4.dp, bottom = 4.dp))
+}
+
+/** The blue title block, filling whatever space it is given (and staying blue when there is nothing to show). */
+@Composable
+fun BlocksInfoFill(entry: HeroEntry?, modifier: Modifier) {
+    Box(modifier.background(Blocks.Ocean).padding(horizontal = 18.dp, vertical = 12.dp)) {
+        if (entry == null || entry.isMore) return@Box
+        val server = entry.onServer
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
             Text(
                 (entry.subtitle ?: server?.tagline ?: if (server == null) "Not on your server" else "").uppercase(),
