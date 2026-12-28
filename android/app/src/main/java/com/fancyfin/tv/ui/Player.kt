@@ -604,7 +604,17 @@ private fun PlayerBody(
 
         // What the TV is actually being sent, shown with the controls so you can check HDR and Atmos.
         AnimatedVisibility(visible = showInfo, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.TopStart)) {
-            Column(
+            if (UiSettings.blocks) {
+                // Same row, height and edge distance as the clock on the other side.
+                Column(
+                    Modifier.padding(start = 40.dp, top = 14.dp).height(44.dp)
+                        .background(Blocks.Charcoal)
+                        .padding(horizontal = 12.dp),
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    info.split("\n").forEach { Text(it.caps(), color = Blocks.Cream, fontSize = 12.sp, lineHeight = 14.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1) }
+                }
+            } else Column(
                 Modifier.padding(start = 40.dp, top = 28.dp)
                     .background(Color(0x99000000), RoundedCornerShape(8.dp))
                     .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -613,7 +623,14 @@ private fun PlayerBody(
             }
         }
         note?.let {
-            Text(
+            if (UiSettings.blocks) {
+                Text(
+                    it.caps(), color = Blocks.Ember, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold,
+                    modifier = Modifier.align(Alignment.TopStart).padding(start = 40.dp, top = 62.dp)
+                        .background(Blocks.Tomato)
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                )
+            } else Text(
                 it, color = Palette.Accent, fontSize = 12.sp,
                 modifier = Modifier.align(Alignment.TopStart).padding(start = 40.dp, top = 90.dp)
                     .background(Color(0x99000000), RoundedCornerShape(8.dp))
@@ -622,7 +639,8 @@ private fun PlayerBody(
         }
 
         AnimatedVisibility(visible = controls, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.TopEnd)) {
-            ClockPill(Modifier.padding(top = 14.dp, end = 20.dp))
+            if (UiSettings.blocks) ClockPill(Modifier.padding(top = 14.dp, end = 40.dp).width(110.dp).height(44.dp))
+            else ClockPill(Modifier.padding(top = 14.dp, end = 20.dp))
         }
 
         // The control bar: title, times, seek bar with chapter ticks, and a preview frame while scrubbing.
